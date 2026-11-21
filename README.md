@@ -57,7 +57,6 @@ deploy/               nginx config, systemd unit, env file, install and prepare 
 tools/discord-rpc/    optional Discord presence bridge (runs on your computer, not on the server)
 mobile/               Flutter app for Android and iOS
 tests/smoke.sh        route, header and proxy checks against a running instance
-THIRD_PARTY.md        licenses of vendored code
 ```
 
 ## 📱 Mobile app
@@ -248,4 +247,3 @@ python3 -m unittest tools/discord-rpc/test_bridge.py
 
 - Lyrics are copyrighted works owned by their rights holders. Check each upstream
   source's terms before a public deployment.
-- Licenses for vendored code are in [THIRD_PARTY.md](THIRD_PARTY.md).
