@@ -16,8 +16,7 @@ want() { # want <status> <name> <curl args...>
 # pages and static files
 for p in / /library /library/tracks /library/albums/abc /library/artists /library/playlists /discovery /settings /player \
          /components/home /components/tracks /components/collection /components/discovery /components/settings /components/player \
-         /assets/css/app.css /assets/css/motion.css /assets/vendor/htmx-2.0.10.min.js /assets/vendor/alpine.min.js /assets/vendor/alpine-persist.min.js \
-         /assets/vendor/alpine-anchor.min.js /assets/vendor/alpine-focus.min.js /assets/vendor/alpine-intersect.min.js \
+         /assets/css/app.css /assets/css/motion.css /assets/js/shell.js /assets/js/landing.js /assets/js/library-views.js /assets/js/player-views.js \
          /fonts/MPLUSRounded1c-Regular.woff2 /manifest.webmanifest /robots.txt /images/player.png /images/logo-64.png /assets/js/theme.js \
          /assets/js/app.js /assets/js/config.js /assets/js/palette.js /assets/js/tagreader.js /assets/js/db.js \
          /assets/js/util.js /assets/js/equalizer.js /assets/js/zip.js /assets/js/presence.js /assets/js/lyrics.js /assets/js/sources.js /assets/js/router.js; do

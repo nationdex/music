@@ -92,11 +92,10 @@
     </script>
     <script src="/assets/js/theme.js?v=<!--# echo var="asset_v" -->"></script>
     <script type="module" src="/assets/js/pwa.js?v=<!--# echo var="asset_v" -->"></script>
-    <script defer src="/assets/vendor/alpine-intersect.min.js?v=<!--# echo var="asset_v" -->"></script>
-    <script defer src="/assets/vendor/alpine.min.js?v=<!--# echo var="asset_v" -->"></script>
+    <script defer src="/assets/js/landing.js?v=<!--# echo var="asset_v" -->"></script>
   </head>
 
-  <body x-data="{ eq: [4, 3, 1, -1, -2, 0, 2, 4, 5, 6], speed: 1 }">
+  <body>
     <!--# include virtual="/partials/icons.html" -->
 
     <header class="mktg-content-width flex-row justify-start gap-2 py-4">
@@ -148,24 +147,24 @@
       </section>
 
       <!-- How it works -->
-      <section class="mktg-content-width gap-8" x-data="{ shown: false }" x-intersect.once.margin.-10%="shown = true">
-        <div class="reveal text-center" :class="{ 'is-in': shown }">
+      <section class="mktg-content-width gap-8" data-reveal-section>
+        <div class="reveal text-center">
           <div class="mb-2 text-label-lg font-medium text-primary">How it works</div>
           <h2 class="mb-3 text-headline-md font-bold text-onSurface md:text-headline-lg">Private by design, simple to start</h2>
           <p class="mx-auto max-w-2xl text-body-lg text-onSurfaceVariant">Add your music and Adi Music reads only the files you choose. Nothing is uploaded.</p>
         </div>
         <div class="grid w-full grid-cols-1 gap-6 lg:grid-cols-3">
-          <article class="reveal how-it-works-card p-7" :class="{ 'is-in': shown }" style="--d: 60ms">
+          <article class="reveal how-it-works-card p-7" style="--d: 60ms">
             <div class="mb-5 flex size-13 items-center justify-center rounded-2xl bg-secondaryContainer/55 text-secondary"><svg class="size-6 fill-current" viewBox="0 0 24 24" role="presentation"><use href="#system-icon-folder"></use></svg></div>
             <h3 class="mb-2 text-title-lg font-semibold text-onSurface">You choose the files</h3>
             <p class="text-body-lg leading-relaxed text-onSurfaceVariant">Click Import tracks or drop audio files onto the page. Only what you pick is added to the library.</p>
           </article>
-          <article class="reveal how-it-works-card p-7" :class="{ 'is-in': shown }" style="--d: 140ms">
+          <article class="reveal how-it-works-card p-7" style="--d: 140ms">
             <div class="mb-5 flex size-13 items-center justify-center rounded-2xl bg-secondaryContainer/55 text-secondary"><svg class="size-6 fill-current" viewBox="0 0 24 24" role="presentation"><use href="#system-icon-lockCheck"></use></svg></div>
             <h3 class="mb-2 text-title-lg font-semibold text-onSurface">Your tags become the library</h3>
             <p class="text-body-lg leading-relaxed text-onSurfaceVariant">Titles, artists, albums and cover art are read from your files and organised into tracks, albums and artists automatically.</p>
           </article>
-          <article class="reveal how-it-works-card p-7" :class="{ 'is-in': shown }" style="--d: 220ms">
+          <article class="reveal how-it-works-card p-7" style="--d: 220ms">
             <div class="mb-5 flex size-13 items-center justify-center rounded-2xl bg-secondaryContainer/55 text-secondary"><svg class="size-6 fill-current" viewBox="0 0 24 24" role="presentation"><use href="#system-icon-cached"></use></svg></div>
             <h3 class="mb-2 text-title-lg font-semibold text-onSurface">Library data stays on this device</h3>
             <p class="text-body-lg leading-relaxed text-onSurfaceVariant">Tracks, playlists and settings are saved in this browser so the player reopens quickly and keeps working offline.</p>
@@ -174,32 +173,32 @@
       </section>
 
       <!-- Features -->
-      <section id="features" class="mktg-content-width gap-8" x-data="{ shown: false }" x-intersect.once.margin.-10%="shown = true">
-        <div class="reveal text-center" :class="{ 'is-in': shown }">
+      <section id="features" class="mktg-content-width gap-8" data-reveal-section>
+        <div class="reveal text-center">
           <div class="mb-2 text-label-lg font-medium text-primary">The new Adi Music</div>
           <h2 class="mb-3 text-headline-md font-bold text-onSurface md:text-headline-lg">A music player that feels like one system</h2>
           <p class="mx-auto max-w-2xl text-body-lg text-onSurfaceVariant">Material surfaces, expressive artwork, and the controls you actually use while listening.</p>
         </div>
         <div class="grid max-w-6xl grid-cols-1 gap-5 md:grid-cols-2">
-          <article class="feature-card reveal p-7" :class="{ 'is-in': shown }" style="--d: 40ms">
+          <article class="feature-card reveal p-7" style="--d: 40ms">
             <div class="feature-card-icon mb-6"><svg class="size-6 fill-current" viewBox="0 0 24 24" role="presentation"><use href="#system-icon-album"></use></svg></div>
             <h3 class="mb-2 text-title-lg font-semibold text-onSurface">Artists and albums, one library</h3>
             <p class="max-w-xl text-body-lg leading-relaxed text-onSurfaceVariant">Move between tracks, albums, and artist pages without losing the music you are playing.</p>
             <div class="feature-line" aria-hidden="true"></div>
           </article>
-          <article class="feature-card feature-secondary reveal p-7" :class="{ 'is-in': shown }" style="--d: 110ms">
+          <article class="feature-card feature-secondary reveal p-7" style="--d: 110ms">
             <div class="feature-card-icon mb-6"><svg class="size-6 fill-current" viewBox="0 0 24 24" role="presentation"><use href="#system-icon-musicNote"></use></svg></div>
             <h3 class="mb-2 text-title-lg font-semibold text-onSurface">Lyrics that stay with the player</h3>
             <p class="max-w-xl text-body-lg leading-relaxed text-onSurfaceVariant">Follow synced lyrics while the artwork and player controls remain right where you need them.</p>
             <div class="feature-line" aria-hidden="true"></div>
           </article>
-          <article class="feature-card feature-tertiary reveal p-7" :class="{ 'is-in': shown }" style="--d: 180ms">
+          <article class="feature-card feature-tertiary reveal p-7" style="--d: 180ms">
             <div class="feature-card-icon mb-6"><svg class="size-6 fill-current" viewBox="0 0 24 24" role="presentation"><use href="#system-icon-palette"></use></svg></div>
             <h3 class="mb-2 text-title-lg font-semibold text-onSurface">A UI that follows the music</h3>
             <p class="max-w-xl text-body-lg leading-relaxed text-onSurfaceVariant">Album artwork can drive the Material color palette, so the interface changes with what you play.</p>
             <div class="feature-line" aria-hidden="true"></div>
           </article>
-          <article class="feature-card reveal p-7" :class="{ 'is-in': shown }" style="--d: 250ms">
+          <article class="feature-card reveal p-7" style="--d: 250ms">
             <div class="feature-card-icon mb-6"><svg class="size-6 fill-current" viewBox="0 0 24 24" role="presentation"><use href="#system-icon-playlistMusic"></use></svg></div>
             <h3 class="mb-2 text-title-lg font-semibold text-onSurface">Playlists, queue, and history</h3>
             <p class="max-w-xl text-body-lg leading-relaxed text-onSurfaceVariant">Build playlists, mark favorites, shuffle or repeat, and decide what comes next.</p>
@@ -209,39 +208,73 @@
       </section>
 
       <!-- Sound controls: live components, not screenshots -->
-      <section class="mktg-content-width gap-8" x-data="{ shown: false }" x-intersect.once.margin.-10%="shown = true">
-        <div class="reveal text-center" :class="{ 'is-in': shown }">
+      <section class="mktg-content-width gap-8" data-reveal-section>
+        <div class="reveal text-center">
           <div class="mb-2 text-label-lg font-medium text-primary">Sound controls</div>
           <h2 class="mb-3 text-headline-md font-bold text-onSurface md:text-headline-lg">Adjust the sound, set your pace</h2>
           <p class="mx-auto max-w-2xl text-body-lg text-onSurfaceVariant">Try the controls below. They are the same ones inside the player.</p>
         </div>
         <div class="grid w-full max-w-6xl grid-cols-1 gap-5 lg:grid-cols-[1.35fr_1fr]">
-          <article class="feature-card reveal overflow-hidden" :class="{ 'is-in': shown }" style="--d: 60ms">
+          <article class="feature-card reveal overflow-hidden" style="--d: 60ms">
             <div class="p-7 pb-2">
               <h3 class="mb-2 text-title-lg font-semibold text-onSurface">Built-in equalizer</h3>
               <p class="max-w-xl text-body-lg leading-relaxed text-onSurfaceVariant">Tune it for your headphones or speakers. Start with a preset, then fine-tune each band until the sound is right.</p>
             </div>
             <div class="equalizer-shot-wrap relative flex items-end justify-center px-4 pb-6">
               <div class="relative grid w-full max-w-xl gap-1" style="grid-template-columns: repeat(10, minmax(0, 1fr))">
-                <template x-for="(gain, i) in eq" :key="i">
-                  <div class="m3-slider vertical" :style="{ '--f': (gain + 12) / 24 }">
-                    <input type="range" min="-12" max="12" step="1" :value="gain" @input="eq[i] = Number($event.target.value)" :aria-label="'Band ' + (i + 1) + ' gain'" />
-                    <div class="m3-slider-track"><div class="m3-slider-active"></div><div class="m3-slider-inactive"></div><div class="m3-slider-thumb"></div></div>
-                  </div>
-                </template>
+                <div class="m3-slider vertical" style="--f: 0.6666666666666666">
+                  <input type="range" min="-12" max="12" step="1" value="4" aria-label="Band 1 gain" />
+                  <div class="m3-slider-track"><div class="m3-slider-active"></div><div class="m3-slider-inactive"></div><div class="m3-slider-thumb"></div></div>
+                </div>
+                <div class="m3-slider vertical" style="--f: 0.625">
+                  <input type="range" min="-12" max="12" step="1" value="3" aria-label="Band 2 gain" />
+                  <div class="m3-slider-track"><div class="m3-slider-active"></div><div class="m3-slider-inactive"></div><div class="m3-slider-thumb"></div></div>
+                </div>
+                <div class="m3-slider vertical" style="--f: 0.5416666666666666">
+                  <input type="range" min="-12" max="12" step="1" value="1" aria-label="Band 3 gain" />
+                  <div class="m3-slider-track"><div class="m3-slider-active"></div><div class="m3-slider-inactive"></div><div class="m3-slider-thumb"></div></div>
+                </div>
+                <div class="m3-slider vertical" style="--f: 0.4583333333333333">
+                  <input type="range" min="-12" max="12" step="1" value="-1" aria-label="Band 4 gain" />
+                  <div class="m3-slider-track"><div class="m3-slider-active"></div><div class="m3-slider-inactive"></div><div class="m3-slider-thumb"></div></div>
+                </div>
+                <div class="m3-slider vertical" style="--f: 0.4166666666666667">
+                  <input type="range" min="-12" max="12" step="1" value="-2" aria-label="Band 5 gain" />
+                  <div class="m3-slider-track"><div class="m3-slider-active"></div><div class="m3-slider-inactive"></div><div class="m3-slider-thumb"></div></div>
+                </div>
+                <div class="m3-slider vertical" style="--f: 0.5">
+                  <input type="range" min="-12" max="12" step="1" value="0" aria-label="Band 6 gain" />
+                  <div class="m3-slider-track"><div class="m3-slider-active"></div><div class="m3-slider-inactive"></div><div class="m3-slider-thumb"></div></div>
+                </div>
+                <div class="m3-slider vertical" style="--f: 0.5833333333333334">
+                  <input type="range" min="-12" max="12" step="1" value="2" aria-label="Band 7 gain" />
+                  <div class="m3-slider-track"><div class="m3-slider-active"></div><div class="m3-slider-inactive"></div><div class="m3-slider-thumb"></div></div>
+                </div>
+                <div class="m3-slider vertical" style="--f: 0.6666666666666666">
+                  <input type="range" min="-12" max="12" step="1" value="4" aria-label="Band 8 gain" />
+                  <div class="m3-slider-track"><div class="m3-slider-active"></div><div class="m3-slider-inactive"></div><div class="m3-slider-thumb"></div></div>
+                </div>
+                <div class="m3-slider vertical" style="--f: 0.7083333333333334">
+                  <input type="range" min="-12" max="12" step="1" value="5" aria-label="Band 9 gain" />
+                  <div class="m3-slider-track"><div class="m3-slider-active"></div><div class="m3-slider-inactive"></div><div class="m3-slider-thumb"></div></div>
+                </div>
+                <div class="m3-slider vertical" style="--f: 0.75">
+                  <input type="range" min="-12" max="12" step="1" value="6" aria-label="Band 10 gain" />
+                  <div class="m3-slider-track"><div class="m3-slider-active"></div><div class="m3-slider-inactive"></div><div class="m3-slider-thumb"></div></div>
+                </div>
               </div>
             </div>
           </article>
-          <article class="feature-card feature-secondary reveal justify-between p-7" :class="{ 'is-in': shown }" style="--d: 140ms">
+          <article class="feature-card feature-secondary reveal justify-between p-7" style="--d: 140ms">
             <div>
               <div class="feature-card-icon mb-6"><svg class="size-6 fill-current" viewBox="0 0 24 24" role="presentation"><use href="#system-icon-flash"></use></svg></div>
               <h3 class="mb-2 text-title-lg font-semibold text-onSurface">Listen at any speed</h3>
               <p class="text-body-lg leading-relaxed text-onSurfaceVariant">Slow down for closer listening or move through albums and long mixes at your own pace.</p>
             </div>
             <div class="mt-8 flex items-center gap-3 rounded-2xl bg-surfaceContainerHigh px-4 py-2">
-              <span class="w-12 text-label-lg tabular-nums" x-text="speed.toFixed(2).replace(/0$/, '') + 'x'"></span>
-              <div class="m3-slider" :style="{ '--f': (speed - 0.5) / 1.5 }">
-                <input type="range" min="0.5" max="2" step="0.05" :value="speed" @input="speed = Number($event.target.value)" aria-label="Playback speed" />
+              <span class="w-12 text-label-lg tabular-nums" data-speed-label>1.0x</span>
+              <div class="m3-slider" style="--f: 0.3333333333333333">
+                <input type="range" min="0.5" max="2" step="0.05" value="1" data-speed-slider aria-label="Playback speed" />
                 <div class="m3-slider-track"><div class="m3-slider-active"></div><div class="m3-slider-inactive"></div><div class="m3-slider-thumb"></div></div>
               </div>
             </div>
@@ -250,21 +283,21 @@
       </section>
 
       <!-- Getting started -->
-      <section class="mktg-content-width gap-8" x-data="{ shown: false }" x-intersect.once.margin.-10%="shown = true">
-        <div class="reveal text-center" :class="{ 'is-in': shown }">
+      <section class="mktg-content-width gap-8" data-reveal-section>
+        <div class="reveal text-center">
           <div class="mb-2 text-label-lg font-medium text-primary">Getting started</div>
           <h2 class="mb-3 text-headline-md font-bold text-onSurface md:text-headline-lg">Start listening in three steps</h2>
         </div>
         <ol class="grid w-full max-w-6xl grid-cols-1 gap-5 md:grid-cols-3">
-          <li class="reveal how-it-works-card flex gap-4 p-7" :class="{ 'is-in': shown }" style="--d: 40ms">
+          <li class="reveal how-it-works-card flex gap-4 p-7" style="--d: 40ms">
             <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primaryContainer text-title-md font-bold text-onPrimaryContainer">1</span>
             <div><h3 class="mb-1 text-title-md font-semibold text-onSurface">Import your music</h3><p class="text-body-md leading-relaxed text-onSurfaceVariant">Open the player, then choose Import tracks or drop audio files on the page.</p></div>
           </li>
-          <li class="reveal how-it-works-card flex gap-4 p-7" :class="{ 'is-in': shown }" style="--d: 120ms">
+          <li class="reveal how-it-works-card flex gap-4 p-7" style="--d: 120ms">
             <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primaryContainer text-title-md font-bold text-onPrimaryContainer">2</span>
             <div><h3 class="mb-1 text-title-md font-semibold text-onSurface">Browse your library</h3><p class="text-body-md leading-relaxed text-onSurfaceVariant">Tracks, albums, and artists are organized automatically from your file tags.</p></div>
           </li>
-          <li class="reveal how-it-works-card flex gap-4 p-7" :class="{ 'is-in': shown }" style="--d: 200ms">
+          <li class="reveal how-it-works-card flex gap-4 p-7" style="--d: 200ms">
             <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primaryContainer text-title-md font-bold text-onPrimaryContainer">3</span>
             <div><h3 class="mb-1 text-title-md font-semibold text-onSurface">Set up what plays next</h3><p class="text-body-md leading-relaxed text-onSurfaceVariant">Build a playlist, queue a few tracks, mark favorites, and press play.</p></div>
           </li>
@@ -273,12 +306,12 @@
       </section>
 
       <!-- FAQ -->
-      <section id="faq" class="mktg-content-width gap-8" x-data="{ shown: false }" x-intersect.once.margin.-10%="shown = true">
-        <div class="reveal text-center" :class="{ 'is-in': shown }">
+      <section id="faq" class="mktg-content-width gap-8" data-reveal-section>
+        <div class="reveal text-center">
           <div class="mb-2 text-label-lg font-medium text-primary">Questions</div>
           <h2 class="mb-3 text-headline-md font-bold text-onSurface md:text-headline-lg">Good to know</h2>
         </div>
-        <div class="reveal flex w-full max-w-3xl flex-col gap-3" :class="{ 'is-in': shown }">
+        <div class="reveal flex w-full max-w-3xl flex-col gap-3">
           <details class="how-it-works-card p-5">
             <summary class="cursor-pointer text-title-md font-semibold text-onSurface">Is Adi Music free?</summary>
             <p class="mt-3 text-body-md leading-relaxed text-onSurfaceVariant">Yes. It is free and open source. There are no accounts, subscriptions or ads.</p>

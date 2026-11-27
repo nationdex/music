@@ -1,8 +1,8 @@
-<div class="flex grow flex-col" x-data="{ scrolled: false }" @scroll.window.passive="scrolled = window.scrollY > 4">
+<div class="flex grow flex-col">
   <div class="h-16 shrink-0"></div>
-  <header class="fixed inset-x-0 top-0 z-10 flex h-16 shrink-0 transition-[background-color] duration-200 ease-in-out" :class="scrolled ? 'bg-surfaceContainerHigh' : ''">
+  <header class="fixed inset-x-0 top-0 z-10 flex h-16 shrink-0 transition-[background-color] duration-200 ease-in-out" data-scroll-header>
     <div class="mx-auto flex w-full max-w-[var(--app-max-content-width)] items-center justify-end gap-2 pr-2 pl-6">
-      <button type="button" class="m3-button-base flex size-11 shrink-0 items-center justify-center rounded-full" aria-label="Back" @click="goBack()">
+      <button type="button" class="m3-button-base flex size-11 shrink-0 items-center justify-center rounded-full" aria-label="Back" data-setting-back>
         <div class="button-content"><svg class="pointer-events-none shrink-0 fill-current size-6" role="presentation" viewBox="0 0 24 24"><use href="#system-icon-backArrow"></use></svg></div>
       </button>
       <h1 class="mr-auto text-title-lg">Settings</h1>
@@ -20,16 +20,16 @@
             <svg class="size-4 shrink-0 fill-current opacity-70" viewBox="0 0 24 24" role="presentation"><use href="#system-icon-information"></use></svg>
             <div class="min-w-0">
               <div class="truncate text-body-md">Tracks inside app storage</div>
-              <div class="text-body-sm" x-text="tracks.length + (tracks.length === 1 ? ' track' : ' tracks')"></div>
+              <div class="text-body-sm" data-setting-track-count></div>
             </div>
-            <button type="button" class="m3-button-base ml-2 flex size-10 shrink-0 items-center justify-center rounded-full" aria-label="Remove all tracks" :disabled="tracks.length === 0" @click="openDialog('clearLibrary')">
+            <button type="button" class="m3-button-base ml-2 flex size-10 shrink-0 items-center justify-center rounded-full" aria-label="Remove all tracks" data-setting-clear-disabled data-setting-clear-action>
               <div class="button-content"><svg class="pointer-events-none shrink-0 fill-current size-5" role="presentation" viewBox="0 0 24 24"><use href="#system-icon-trashOutline"></use></svg></div>
             </button>
           </div>
           <label class="interactable flex h-auto min-h-14 cursor-pointer items-center gap-2 rounded-lg border border-outline px-6 text-body-md text-onSurface">
             <svg class="size-6 shrink-0 fill-current" viewBox="0 0 24 24" role="presentation"><use href="#system-icon-plus"></use></svg>
             <span>Import tracks</span>
-            <input type="file" multiple accept="audio/*,.zip,application/zip" class="sr-only" @change="importFiles($event.target.files); $event.target.value = ''" />
+            <input type="file" multiple accept="audio/*,.zip,application/zip" class="sr-only" data-setting-import-files />
           </label>
         </div>
       </div>
@@ -40,11 +40,11 @@
       <div class="px-4 pt-4 text-title-sm text-onSurfaceVariant">Appearance</div>
       <div class="flex flex-col justify-between gap-2 p-4 sm:flex-row sm:items-center">
         <div>Application theme</div>
-        <div x-data="m3Select({ get: () => settings.theme, set: (v) => { settings.theme = v; persistSettings(); }, options: [['auto','Auto'],['dark','Dark'],['light','Light']] })" class="relative"><!--# include virtual="/partials/select.html" --></div>
+        <div data-select="theme" class="relative"><button type="button" class="select-anchor relative flex h-10 w-40 cursor-pointer appearance-none items-center gap-2 truncate overflow-hidden rounded border border-outlineVariant bg-transparent pr-2 pl-4 text-left text-body-lg text-onSurface" aria-haspopup="listbox" aria-expanded="false"><span class="truncate grow"></span><svg class="size-5 shrink-0 fill-current" viewBox="0 0 24 24" role="presentation"><use href="#system-icon-menuDown"></use></svg></button><div role="listbox" hidden style="display: none" class="absolute top-full left-0 z-20 mt-1 flex min-w-full flex-col rounded-sm bg-surfaceContainerHighest py-2 shadow-xl"><button type="button" role="option" data-value="auto" class="interactable flex h-10 w-full cursor-pointer items-center overflow-hidden px-4 text-left text-body-lg">Auto</button><button type="button" role="option" data-value="dark" class="interactable flex h-10 w-full cursor-pointer items-center overflow-hidden px-4 text-left text-body-lg">Dark</button><button type="button" role="option" data-value="light" class="interactable flex h-10 w-full cursor-pointer items-center overflow-hidden px-4 text-left text-body-lg">Light</button></div></div>
       </div>
       <div class="flex flex-col justify-between gap-2 border-t border-outlineVariant/50 p-4 sm:flex-row sm:items-center">
         <div class="min-w-0">Automatically pick color from currently playing song artwork</div>
-        <button type="button" role="switch" class="m3-switch" :class="settings.pickColorFromArtwork ? 'checked' : ''" :aria-checked="settings.pickColorFromArtwork" aria-label="Automatically pick color from artwork" @click="settings.pickColorFromArtwork = !settings.pickColorFromArtwork; persistSettings()">
+        <button type="button" role="switch" class="m3-switch" data-setting-artwork-switch data-setting-artwork-checked aria-label="Automatically pick color from artwork" data-setting-artwork-action>
           <span class="hover"></span>
           <span class="handle"><span class="icon unchecked-icon"></span><span class="icon checked-icon"><svg class="size-3 fill-current" viewBox="0 0 24 24" role="presentation"><use href="#system-icon-check"></use></svg></span></span>
         </button>
@@ -52,16 +52,16 @@
       <div class="flex items-center justify-between gap-2 border-t border-outlineVariant/50 p-4">
         <div>Application primary color</div>
         <div class="flex items-center gap-2">
-          <button type="button" x-show="settings.accent" class="m3-button-base outlined-button h-10 px-4 text-base" @click="settings.accent = ''; persistSettings()"><span class="button-content">Reset</span></button>
+          <button type="button" data-setting-accent-reset-visible class="m3-button-base outlined-button h-10 px-4 text-base" data-setting-accent-reset><span class="button-content">Reset</span></button>
           <label class="m3-button-base tonal-button relative h-10 cursor-pointer px-5 text-base">
             <span class="button-content"><svg class="size-5 fill-current" viewBox="0 0 24 24" role="presentation"><use href="#system-icon-eyedropper"></use></svg><span>Pick color</span></span>
-            <input type="color" class="absolute inset-0 size-full cursor-pointer opacity-0" :value="settings.accent || '#c0000c'" @input="setAccent($event.target.value)" aria-label="Application primary color" />
+            <input type="color" class="absolute inset-0 size-full cursor-pointer opacity-0" data-setting-accent-value data-setting-accent-input aria-label="Application primary color" />
           </label>
         </div>
       </div>
       <div class="flex flex-col justify-between gap-2 border-t border-outlineVariant/50 p-4 sm:flex-row sm:items-center">
         <div>Motion</div>
-        <div x-data="m3Select({ get: () => settings.motion, set: (v) => { settings.motion = v; persistSettings(); }, options: [['auto','Auto'],['reduced','Reduced'],['full','Full']] })" class="relative"><!--# include virtual="/partials/select.html" --></div>
+        <div data-select="motion" class="relative"><button type="button" class="select-anchor relative flex h-10 w-40 cursor-pointer appearance-none items-center gap-2 truncate overflow-hidden rounded border border-outlineVariant bg-transparent pr-2 pl-4 text-left text-body-lg text-onSurface" aria-haspopup="listbox" aria-expanded="false"><span class="truncate grow"></span><svg class="size-5 shrink-0 fill-current" viewBox="0 0 24 24" role="presentation"><use href="#system-icon-menuDown"></use></svg></button><div role="listbox" hidden style="display: none" class="absolute top-full left-0 z-20 mt-1 flex min-w-full flex-col rounded-sm bg-surfaceContainerHighest py-2 shadow-xl"><button type="button" role="option" data-value="auto" class="interactable flex h-10 w-full cursor-pointer items-center overflow-hidden px-4 text-left text-body-lg">Auto</button><button type="button" role="option" data-value="reduced" class="interactable flex h-10 w-full cursor-pointer items-center overflow-hidden px-4 text-left text-body-lg">Reduced</button><button type="button" role="option" data-value="full" class="interactable flex h-10 w-full cursor-pointer items-center overflow-hidden px-4 text-left text-body-lg">Full</button></div></div>
       </div>
     </section>
 
@@ -70,29 +70,29 @@
       <div class="px-4 pt-4 text-title-sm text-onSurfaceVariant">Player</div>
       <div class="flex items-center justify-between gap-2 p-4">
         <div class="min-w-0">Display volume slider inside player</div>
-        <button type="button" role="switch" class="m3-switch" :class="settings.volumeInPlayer ? 'checked' : ''" :aria-checked="settings.volumeInPlayer" aria-label="Display volume slider inside player" @click="settings.volumeInPlayer = !settings.volumeInPlayer; persistSettings()">
+        <button type="button" role="switch" class="m3-switch" data-setting-volume-switch data-setting-volume-checked aria-label="Display volume slider inside player" data-setting-volume-action>
           <span class="hover"></span>
           <span class="handle"><span class="icon unchecked-icon"></span><span class="icon checked-icon"><svg class="size-3 fill-current" viewBox="0 0 24 24" role="presentation"><use href="#system-icon-check"></use></svg></span></span>
         </button>
       </div>
       <div class="flex items-center justify-between gap-2 border-t border-outlineVariant/50 p-4">
         <div>Equalizer</div>
-        <button type="button" class="m3-button-base tonal-button h-10 px-5 text-base" @click="openDialog('equalizer')"><span class="button-content">Open equalizer</span></button>
+        <button type="button" class="m3-button-base tonal-button h-10 px-5 text-base" data-setting-equalizer><span class="button-content">Open equalizer</span></button>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-2 border-t border-outlineVariant/50 p-4">
         <div>Playback speed</div>
         <div class="flex items-center gap-2">
-          <span class="text-label-lg tabular-nums" x-text="playbackSpeed + 'x'"></span>
-          <div class="m3-slider" style="width: 10.5rem" :style="{ '--f': (playbackSpeed - 0.5) / 1.5 }">
-            <input type="range" min="0.5" max="2" step="0.05" :value="playbackSpeed" @input="setSpeed($event.target.value)" aria-label="Playback speed" />
+          <span class="text-label-lg tabular-nums" data-setting-speed-label></span>
+          <div class="m3-slider" style="width: 10.5rem">
+            <input type="range" min="0.5" max="2" step="0.05" data-setting-speed-value data-setting-speed-input aria-label="Playback speed" />
             <div class="m3-slider-track"><div class="m3-slider-active"></div><div class="m3-slider-inactive"></div><div class="m3-slider-thumb"></div></div>
           </div>
         </div>
-        <button type="button" class="m3-button-base outlined-button ml-auto h-10 px-4 text-base" :disabled="playbackSpeed === 1" @click="setSpeed(1)"><span class="button-content">Reset speed</span></button>
+        <button type="button" class="m3-button-base outlined-button ml-auto h-10 px-4 text-base" data-setting-speed-reset-disabled data-setting-speed-reset><span class="button-content">Reset speed</span></button>
       </div>
       <div class="flex items-center justify-between gap-2 border-t border-outlineVariant/50 p-4">
         <div>Preserve pitch</div>
-        <button type="button" role="switch" class="m3-switch" :class="settings.preservePitch !== false ? 'checked' : ''" :aria-checked="settings.preservePitch !== false" aria-label="Preserve pitch" @click="settings.preservePitch = settings.preservePitch === false; persistSettings()">
+        <button type="button" role="switch" class="m3-switch" data-setting-pitch-switch data-setting-pitch-checked aria-label="Preserve pitch" data-setting-pitch-action>
           <span class="hover"></span>
           <span class="handle"><span class="icon unchecked-icon"></span><span class="icon checked-icon"><svg class="size-3 fill-current" viewBox="0 0 24 24" role="presentation"><use href="#system-icon-check"></use></svg></span></span>
         </button>
@@ -103,10 +103,10 @@
       <h2 class="text-title-lg">Listening comfort</h2>
       <p class="text-body-sm text-onSurfaceVariant">Reduce playback level across local files and Discovery. Device volume still affects loudness. This control does not measure sound pressure at your ears.</p>
       <label class="mt-4 flex flex-col gap-2">
-        <span>Output reduction <output x-text="settings.outputReductionDb + ' dB'"></output></span>
-        <input type="range" min="-30" max="0" step="1" :value="settings.outputReductionDb" @input="setOutputReduction($event.target.value)" aria-label="Output reduction in decibels" />
+        <span>Output reduction <output data-setting-reduction-label></output></span>
+        <input type="range" min="-30" max="0" step="1" data-setting-reduction-value data-setting-reduction-input aria-label="Output reduction in decibels" />
       </label>
-      <button type="button" class="m3-button-base tonal-button mt-4 h-10 px-4" @click="openDialog('equalizer')"><span class="button-content">Open equalizer</span></button>
+      <button type="button" class="m3-button-base tonal-button mt-4 h-10 px-4" data-setting-comfort-equalizer><span class="button-content">Open equalizer</span></button>
       <p class="mt-4 text-body-sm text-onSurfaceVariant">Try Gentle treble to reduce high frequencies in music. Your headphone app or device settings control active noise cancellation for sounds around you.</p>
     </section>
 
@@ -118,21 +118,21 @@
           <div>Discovery content</div>
           <div class="text-body-sm text-onSurfaceVariant">Music only uses artist channels on YouTube. All content allows general videos. Apple remains limited to song previews. Age filtering applies to both modes.</div>
         </div>
-        <div x-data="m3Select({ get: () => settings.discoveryContent, set: (v) => { settings.discoveryContent = v; persistSettings(); }, options: [['music','Music only'],['all','All content']] })" class="relative"><!--# include virtual="/partials/select.html" --></div>
+        <div data-select="discoveryContent" class="relative"><button type="button" class="select-anchor relative flex h-10 w-40 cursor-pointer appearance-none items-center gap-2 truncate overflow-hidden rounded border border-outlineVariant bg-transparent pr-2 pl-4 text-left text-body-lg text-onSurface" aria-haspopup="listbox" aria-expanded="false"><span class="truncate grow"></span><svg class="size-5 shrink-0 fill-current" viewBox="0 0 24 24" role="presentation"><use href="#system-icon-menuDown"></use></svg></button><div role="listbox" hidden style="display: none" class="absolute top-full left-0 z-20 mt-1 flex min-w-full flex-col rounded-sm bg-surfaceContainerHighest py-2 shadow-xl"><button type="button" role="option" data-value="music" class="interactable flex h-10 w-full cursor-pointer items-center overflow-hidden px-4 text-left text-body-lg">Music only</button><button type="button" role="option" data-value="all" class="interactable flex h-10 w-full cursor-pointer items-center overflow-hidden px-4 text-left text-body-lg">All content</button></div></div>
       </div>
       <div class="flex flex-col justify-between gap-2 p-4 sm:flex-row sm:items-center">
         <div class="min-w-0">
           <div>Discovery source</div>
           <div class="text-body-sm text-onSurfaceVariant">YouTube and Audius play full tracks. Apple plays 30-second previews.</div>
         </div>
-        <div x-data="m3Select({ get: () => settings.discoverySource, set: (v) => { settings.discoverySource = v; persistSettings(); }, options: [['youtube','YouTube'],['itunes','Apple previews']] })" class="relative"><!--# include virtual="/partials/select.html" --></div>
+        <div data-select="discoverySource" class="relative"><button type="button" class="select-anchor relative flex h-10 w-40 cursor-pointer appearance-none items-center gap-2 truncate overflow-hidden rounded border border-outlineVariant bg-transparent pr-2 pl-4 text-left text-body-lg text-onSurface" aria-haspopup="listbox" aria-expanded="false"><span class="truncate grow"></span><svg class="size-5 shrink-0 fill-current" viewBox="0 0 24 24" role="presentation"><use href="#system-icon-menuDown"></use></svg></button><div role="listbox" hidden style="display: none" class="absolute top-full left-0 z-20 mt-1 flex min-w-full flex-col rounded-sm bg-surfaceContainerHighest py-2 shadow-xl"><button type="button" role="option" data-value="youtube" class="interactable flex h-10 w-full cursor-pointer items-center overflow-hidden px-4 text-left text-body-lg">YouTube</button><button type="button" role="option" data-value="itunes" class="interactable flex h-10 w-full cursor-pointer items-center overflow-hidden px-4 text-left text-body-lg">Apple previews</button></div></div>
       </div>
       <div class="flex flex-col justify-between gap-2 p-4 sm:flex-row sm:items-center">
         <div class="min-w-0">
           <div>Discovery content filter</div>
           <div class="text-body-sm text-onSurfaceVariant">Clean only requires a provider rating and skips YouTube. This setting applies to Discovery searches.</div>
         </div>
-        <div x-data="m3Select({ get: () => settings.discoveryRating, set: (v) => { settings.discoveryRating = v; persistSettings(); }, options: [['standard','Hide flagged content'],['clean','Clean only'],['all','Include explicit music']] })" class="relative"><!--# include virtual="/partials/select.html" --></div>
+        <div data-select="discoveryRating" class="relative"><button type="button" class="select-anchor relative flex h-10 w-40 cursor-pointer appearance-none items-center gap-2 truncate overflow-hidden rounded border border-outlineVariant bg-transparent pr-2 pl-4 text-left text-body-lg text-onSurface" aria-haspopup="listbox" aria-expanded="false"><span class="truncate grow"></span><svg class="size-5 shrink-0 fill-current" viewBox="0 0 24 24" role="presentation"><use href="#system-icon-menuDown"></use></svg></button><div role="listbox" hidden style="display: none" class="absolute top-full left-0 z-20 mt-1 flex min-w-full flex-col rounded-sm bg-surfaceContainerHighest py-2 shadow-xl"><button type="button" role="option" data-value="standard" class="interactable flex h-10 w-full cursor-pointer items-center overflow-hidden px-4 text-left text-body-lg">Hide flagged content</button><button type="button" role="option" data-value="clean" class="interactable flex h-10 w-full cursor-pointer items-center overflow-hidden px-4 text-left text-body-lg">Clean only</button><button type="button" role="option" data-value="all" class="interactable flex h-10 w-full cursor-pointer items-center overflow-hidden px-4 text-left text-body-lg">Include explicit music</button></div></div>
       </div>
     </section>
 
@@ -144,20 +144,20 @@
           <div>Show what I am listening to on Discord</div>
           <div class="text-body-sm text-onSurfaceVariant">Needs the Discord desktop app and the small bridge in <code>tools/discord-rpc</code> running on this computer.</div>
         </div>
-        <button type="button" role="switch" class="m3-switch" :class="settings.discordRpc ? 'checked' : ''" :aria-checked="settings.discordRpc" aria-label="Show what I am listening to on Discord" @click="settings.discordRpc = !settings.discordRpc; syncPresence()">
+        <button type="button" role="switch" class="m3-switch" data-setting-discord-switch data-setting-discord-checked aria-label="Show what I am listening to on Discord" data-setting-discord-action>
           <span class="hover"></span>
           <span class="handle"><span class="icon unchecked-icon"></span><span class="icon checked-icon"><svg class="size-3 fill-current" viewBox="0 0 24 24" role="presentation"><use href="#system-icon-check"></use></svg></span></span>
         </button>
       </div>
-      <div class="flex flex-col gap-2 border-t border-outlineVariant/50 p-4" x-show="settings.discordRpc" x-cloak>
+      <div class="flex flex-col gap-2 border-t border-outlineVariant/50 p-4" data-setting-discord-options>
         <label class="flex flex-col gap-1">
           <span>Discord application id</span>
-          <input type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="123456789012345678" x-model.trim="settings.discordClientId" class="h-11 rounded-lg border border-outline bg-transparent px-3 text-body-md text-onSurface placeholder:text-onSurface/50 focus:outline-none" />
+          <input type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="123456789012345678" data-setting-discord-id class="h-11 rounded-lg border border-outline bg-transparent px-3 text-body-md text-onSurface placeholder:text-onSurface/50 focus:outline-none" />
           <span class="text-body-sm text-onSurfaceVariant">Create an application at discord.com/developers and paste its Application ID. Upload an art asset named <code>logo</code> under Rich Presence for tracks without cover art.</span>
         </label>
         <div class="flex flex-wrap items-center gap-3">
-          <button type="button" class="m3-button-base tonal-button h-10 px-5 text-base" @click="testDiscord()"><span class="button-content">Test connection</span></button>
-          <span class="text-body-sm text-onSurfaceVariant" x-text="{ off: 'Not connected', connected: 'Connected to Discord', 'no-bridge': 'Bridge not running', 'no-discord': 'Discord not running', error: 'Discord refused the update' }[discordStatus]"></span>
+          <button type="button" class="m3-button-base tonal-button h-10 px-5 text-base" data-setting-discord-test><span class="button-content">Test connection</span></button>
+          <span class="text-body-sm text-onSurfaceVariant" data-setting-discord-status></span>
         </div>
       </div>
     </section>
@@ -168,11 +168,11 @@
       <div class="flex flex-col justify-between gap-2 p-4 sm:flex-row sm:items-center">
         <div class="min-w-0">
           <div>Adi Music as an app</div>
-          <div class="text-body-sm text-onSurfaceVariant" x-show="installed">Installed. You are running the app.</div>
-          <div class="text-body-sm text-onSurfaceVariant" x-show="!installed &amp;&amp; installable">Runs in its own window, works offline, and opens audio files.</div>
-          <div class="text-body-sm text-onSurfaceVariant" x-show="!installed &amp;&amp; !installable" x-text="installHint"></div>
+          <div class="text-body-sm text-onSurfaceVariant" data-setting-installed>Installed. You are running the app.</div>
+          <div class="text-body-sm text-onSurfaceVariant" data-setting-install-description>Runs in its own window, works offline, and opens audio files.</div>
+          <div class="text-body-sm text-onSurfaceVariant" data-setting-install-hint-visible data-setting-install-hint></div>
         </div>
-        <button type="button" class="m3-button-base tonal-button h-10 shrink-0 px-5 text-base" x-show="!installed &amp;&amp; installable" @click="installApp()"><span class="button-content">Install</span></button>
+        <button type="button" class="m3-button-base tonal-button h-10 shrink-0 px-5 text-base" data-setting-install-button-visible data-setting-install-action><span class="button-content">Install</span></button>
       </div>
     </section>
 
@@ -182,8 +182,8 @@
       <div class="p-4">
         <p class="text-body-md text-onSurfaceVariant">Backup your playlists and settings to a single file, or restore them from an existing backup.</p>
         <div class="mt-4 flex flex-wrap gap-2">
-          <button type="button" class="m3-button-base tonal-button h-10 px-5 text-base" @click="exportBackup()"><span class="button-content">Export Backup</span></button>
-          <label class="m3-button-base tonal-button h-10 cursor-pointer px-5 text-base"><span class="button-content">Import Backup</span><input type="file" accept="application/json" class="sr-only" @change="importBackup($event)" /></label>
+          <button type="button" class="m3-button-base tonal-button h-10 px-5 text-base" data-setting-export><span class="button-content">Export Backup</span></button>
+          <label class="m3-button-base tonal-button h-10 cursor-pointer px-5 text-base"><span class="button-content">Import Backup</span><input type="file" accept="application/json" class="sr-only" data-setting-import-backup /></label>
         </div>
       </div>
     </section>

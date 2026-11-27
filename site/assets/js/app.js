@@ -1,4 +1,4 @@
-// Adi Music: Alpine.js app (library, router, player) and audio controller.
+// Adi Music library, router, player, and audio controller.
 // Lyrics source: Adi Lyrics aggregator (https://lyrics.adi.rest)
 
 import { DEFAULT_SETTINGS } from './config.js';
@@ -27,6 +27,7 @@ import { pwa } from './pwa.js';
 import { resolveRoute } from './router.js';
 import { YTBridge, blockedVideos, cleanYouTubeMeta, findYouTubeAlternatives, itunesSearch, youtubeSearch } from './sources.js';
 import { slugId } from './util.js';
+import { mountShell } from './shell.js';
 
 // Object URLs for stored audio blobs, created on first play.
 const fileUrls = new Map();
@@ -39,52 +40,95 @@ let libraryReady;
 const LIGHT_DARK = typeof CSS !== 'undefined' && CSS.supports('color', 'light-dark(red, blue)');
 
 // Per-track state for finding another upload when a YouTube video cannot be embedded.
-let equalizer = null; // not reactive on purpose: Alpine would wrap the AudioNodes in proxies
+let equalizer = null;
 let spectrumFrame = 0;
 
 const ytFallback = { tried: new Set(), alts: null, altsFor: null, notified: false };
 
-function initAlpineApp() {
-  if (!window.Alpine || window.Alpine._adiInitialized) return;
-  window.Alpine._adiInitialized = true;
+const persisted = {
+  sortKey: 'name',
+  sortAsc: true,
+  shuffle: false,
+  repeat: 'off',
+  eq: defaultEq(),
+  settings: { ...DEFAULT_SETTINGS }
+};
 
-  window.Alpine.data('m3Select', (cfg) => ({
-    open: false,
-    options: cfg.options,
-    get value() {
-      return cfg.get();
-    },
-    get label() {
-      const o = this.options.find((x) => x[0] === this.value);
-      return o ? o[1] : '';
-    },
-    toggle() {
-      this.open = !this.open;
-      if (this.open) this.$nextTick(() => this.focusOption(this.options.findIndex((o) => o[0] === this.value)));
-    },
-    items() {
-      return this.$refs.list ? [...this.$refs.list.querySelectorAll('[role=option]')] : [];
-    },
-    focusOption(i) {
-      const b = this.items();
-      (b[Math.max(0, i)] || b[0] || this.$refs.trigger).focus();
-    },
-    move(d) {
-      const b = this.items();
-      if (!b.length) return;
-      b[(b.indexOf(document.activeElement) + d + b.length) % b.length].focus();
-    },
-    close() {
-      this.open = false;
-      this.$refs.trigger.focus();
-    },
-    choose(v) {
-      cfg.set(v);
-      this.close();
+function saved(key) {
+  try {
+    return JSON.parse(localStorage.getItem('adimusic:' + key)) ?? persisted[key];
+  } catch {
+    return persisted[key];
+  }
+}
+
+let activeView;
+let shell;
+const watchers = [];
+let scheduled = false;
+let changedKeys = new Set();
+
+function invalidate(key) {
+  if (key !== undefined) changedKeys.add(key);
+  if (scheduled) return;
+  scheduled = true;
+  queueMicrotask(() => {
+    scheduled = false;
+    const keys = changedKeys;
+    changedKeys = new Set();
+    for (const watch of watchers) {
+      const value = watch.read();
+      if (!Object.is(value, watch.previous)) {
+        watch.previous = value;
+        watch.callback(value);
+      }
     }
-  }));
+    shell?.update();
+    activeView?.update(keys);
+  });
+}
 
-  window.Alpine.data('playerApp', () => ({
+function observable(state, changed) {
+  const proxies = new WeakMap();
+  function wrap(value, key) {
+    if (!value || typeof value !== 'object') return value;
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== Array.prototype) return value;
+    if (proxies.has(value)) return proxies.get(value);
+    const proxy = new Proxy(value, {
+      get(target, property, receiver) {
+        return wrap(Reflect.get(target, property, receiver), key ?? property);
+      },
+      set(target, property, value) {
+        if (!Object.is(target[property], value)) {
+          target[property] = value;
+          changed(key ?? property);
+        }
+        return true;
+      },
+      deleteProperty(target, property) {
+        const removed = Reflect.deleteProperty(target, property);
+        if (removed) changed(key ?? property);
+        return removed;
+      }
+    });
+    proxies.set(value, proxy);
+    proxies.set(proxy, proxy);
+    return proxy;
+  }
+  return wrap(state);
+}
+
+function createApp() {
+  const state = {
+    $refs: {},
+    $nextTick(callback) {
+      queueMicrotask(callback);
+    },
+    $watch(path, callback) {
+      const read = () => path.split('.').reduce((value, key) => value?.[key], this);
+      watchers.push({ read, callback, previous: read() });
+    },
     // ---- routing / layout
     route: { name: 'tracks', id: null, path: '/library/tracks', fragment: 'tracks' },
     prevPath: '',
@@ -106,15 +150,15 @@ function initAlpineApp() {
     customPlaylists: [],
     history: [],
     searchFilter: '',
-    sortKey: Alpine.$persist('name').as('adimusic:sortKey'),
-    sortAsc: Alpine.$persist(true).as('adimusic:sortAsc'),
+    sortKey: saved('sortKey'),
+    sortAsc: saved('sortAsc'),
 
     // ---- playback
     queue: [],
     queueOrig: [],
     queuePos: -1,
-    shuffle: Alpine.$persist(false).as('adimusic:shuffle'),
-    repeat: Alpine.$persist('off').as('adimusic:repeat'),
+    shuffle: saved('shuffle'),
+    repeat: saved('repeat'),
     currentTrack: null,
     isPlaying: false,
     currentTime: 0,
@@ -130,7 +174,7 @@ function initAlpineApp() {
     EQ_PRESETS,
     EQ_LABELS,
     EQ_RANGE,
-    eq: Alpine.$persist(defaultEq()).as('adimusic:eq'),
+    eq: saved('eq'),
     eqCustomName: '',
     eqNaming: false,
 
@@ -143,7 +187,7 @@ function initAlpineApp() {
     lyricsStatus: 'idle',
 
     // ---- ui
-    settings: Alpine.$persist({ ...DEFAULT_SETTINGS }).as('adimusic:settings'),
+    settings: saved('settings'),
     menu: { open: false, ready: false, anchor: null, items: [] },
     snackbars: [],
     dialog: { type: null },
@@ -207,26 +251,37 @@ function initAlpineApp() {
       const host = document.getElementById('main-view');
       let pending = fragments.get(name);
       if (!pending) {
-        let html;
-        pending = window.htmx.ajax('GET', '/components/' + name, {
-          handler(_source, { xhr }) {
-            if (xhr.status === 200) html = xhr.responseText;
-          }
-        }).then(() => html, () => null).then((result) => {
-          if (!result) fragments.delete(name);
-          return result;
-        });
+        pending = fetch('/components/' + name, { signal: AbortSignal.timeout(10000) })
+          .then((response) => response.ok ? response.text() : null)
+          .catch(() => null)
+          .then((result) => {
+            if (!result) fragments.delete(name);
+            return result;
+          });
         fragments.set(name, pending);
       }
-      const html = await pending;
-      if (name !== 'discovery' && name !== 'settings') await libraryReady;
+      const playerView = name === 'settings' || name === 'player';
+      const controller = (playerView ? import('./player-views.js') : import('./library-views.js'))
+        .then((module) => playerView ? module.mountPlayerView : module.mountLibraryView)
+        .catch((error) => {
+          console.error('Page controller failed to load', error);
+          return null;
+        });
+      const [html, mount] = await Promise.all([
+        pending, controller, name !== 'discovery' && name !== 'settings' ? libraryReady : undefined
+      ]);
       if (version !== navigation) return;
 
       routeAnimation?.cancel();
-      window.htmx.swap(host, html ||
-        '<p class="m-auto p-8 text-error" role="alert">Could not load this page. Check your connection and reload.</p>',
-        { swapStyle: 'innerHTML', settleDelay: 0 });
-      mountedFragment = html ? name : null;
+      activeView?.destroy?.();
+      activeView = null;
+      host.innerHTML = html && mount ? html :
+        '<p class="m-auto p-8 text-error" role="alert">Could not load this page. Check your connection and reload.</p>';
+      if (html && mount) {
+        activeView = mount(host, this, name, createDiscovery);
+        activeView.update();
+      }
+      mountedFragment = html && mount ? name : null;
 
       if (animate) {
         window.scrollTo(0, 0);
@@ -1707,10 +1762,24 @@ function initAlpineApp() {
       const pad = (n) => String(n).padStart(2, '0');
       return h ? h + ':' + pad(m) + ':' + pad(r) : pad(m) + ':' + pad(r);
     }
-  }));
+  };
+  const pending = new Set();
+  return observable(state, (key) => {
+    if (Object.hasOwn(persisted, key) && !pending.has(key)) {
+      pending.add(key);
+      queueMicrotask(() => {
+        pending.delete(key);
+        try {
+          localStorage.setItem('adimusic:' + key, JSON.stringify(state[key]));
+        } catch {}
+      });
+    }
+    invalidate(key);
+  });
+}
 
-  // ------------------------------------------------------------- discovery
-  window.Alpine.data('discoveryView', () => ({
+export function createDiscovery(app, update) {
+  return observable({
     query: '',
     loading: false,
     error: '',
@@ -1720,7 +1789,7 @@ function initAlpineApp() {
     source: 'youtube',
 
     app() {
-      return window.Alpine.$data(document.body);
+      return app;
     },
 
     init() {
@@ -1839,11 +1908,13 @@ function initAlpineApp() {
       });
       app.snackbar('Added to your library');
     }
-  }));
+  }, update);
 }
 
-document.addEventListener('alpine:init', initAlpineApp);
-if (window.Alpine) initAlpineApp();
-
-window.parseLRC = parseLRC;
-window.parseTTML = parseTTML;
+if (document.getElementById('main-view')) {
+  const app = createApp();
+  shell = mountShell(app);
+  app.$refs = shell.refs;
+  app.boot();
+  invalidate();
+}

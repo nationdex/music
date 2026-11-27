@@ -158,7 +158,7 @@
   height: 12rem;
 }
 
-/* Sections ease in as they scroll into view (Alpine Intersect toggles .is-in). */
+/* Sections ease in as they scroll into view. */
 .reveal {
   opacity: 0;
   transform: translateY(1.25rem);

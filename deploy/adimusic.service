@@ -1,5 +1,5 @@
 [Unit]
-Description=Adi Music - static site + Alpine.js player, served by nginx
+Description=Adi Music - static website and player, served by nginx
 After=network.target
 
 [Service]

@@ -5,7 +5,7 @@
 // Bump CACHE when SHELL changes shape (files added or removed). File *contents* do
 // not need a bump: code is fetched network-first and the cache is refreshed.
 
-const CACHE = 'adi-shell-v6';
+const CACHE = 'adi-shell-v7';
 
 const SHELL = [
   '/',
@@ -17,6 +17,10 @@ const SHELL = [
   '/assets/css/landing.css',
   '/assets/css/utilities.css',
   '/assets/js/app.js',
+  '/assets/js/shell.js',
+  '/assets/js/library-views.js',
+  '/assets/js/player-views.js',
+  '/assets/js/landing.js',
   '/assets/js/config.js',
   '/assets/js/equalizer.js',
   '/assets/js/db.js',
@@ -30,12 +34,6 @@ const SHELL = [
   '/assets/js/theme.js',
   '/assets/js/util.js',
   '/assets/js/zip.js',
-  '/assets/vendor/alpine.min.js',
-  '/assets/vendor/htmx-2.0.10.min.js',
-  '/assets/vendor/alpine-anchor.min.js',
-  '/assets/vendor/alpine-focus.min.js',
-  '/assets/vendor/alpine-intersect.min.js',
-  '/assets/vendor/alpine-persist.min.js',
   '/components/collection',
   '/components/discovery',
   '/components/home',

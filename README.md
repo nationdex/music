@@ -26,7 +26,7 @@ Material 3.
 
 | Layer | Tool |
 | --- | --- |
-| 🧩 UI and logic | HTMX for route fragments and Alpine.js 3.14.9 with the Persist, Anchor, Focus and Intersect plugins |
+| 🧩 UI and logic | Native ES modules, browser APIs and static HTML fragments |
 | 🎨 Styling | Plain CSS. No build step, no Node |
 | 🌐 Serving | nginx, configuration only: static files, SSI partials, cached API proxies |
 | 💾 Storage | IndexedDB for audio, tags and cover art. localStorage for settings and playlists |
@@ -49,9 +49,8 @@ site/                 everything nginx serves
     css/              shared tokens, utilities, motion, and landing styles
   sw.js               service worker (offline shell)
   manifest.webmanifest  PWA manifest: icons, shortcuts, file handlers, screenshots
-    js/               ES modules: app.js (Alpine component), tags, db, lyrics,
+    js/               ES modules: app controller, route views, tags, db, lyrics,
                       sources, palette, router, config, util, theme, pwa
-    vendor/           pinned HTMX, Alpine and plugins, checked in
   fonts/ images/      M PLUS Rounded 1c subsets, icons, logo, screenshots
 deploy/               nginx config, systemd unit, env file, install and prepare scripts
 tools/discord-rpc/    optional Discord presence bridge (runs on your computer, not on the server)
@@ -178,10 +177,9 @@ Only these exact endpoints are proxied. Anything else under `/up/` returns 404.
 - **📥 Library.** `js/tags.js` reads ID3v2 (MP3), MP4 atoms (M4A/AAC), and Vorbis comments
   with pictures (FLAC). It has no dependencies. Duration comes from an `<audio>` element,
   and covers are shrunk to 512 px JPEG. Everything is stored in IndexedDB.
-- **🧭 Router.** `go(path)` pushes history, loads and caches `/components/<name>` with HTMX, then lets Alpine
-  wire up the new markup. The player and its audio element stay alive across pages.
+- **🧭 Router.** `go(path)` pushes history, loads and caches `/components/<name>` with fetch, then mounts the page controller. The player and its audio element stay alive across pages.
 - **🎨 Theme.** The tokens in `app.css` are the single source. A custom accent, or the
-  current cover art, re-hues the same palette. Settings persist through Alpine's `$persist`.
+  current cover art, re-hues the same palette. Settings use the existing localStorage keys.
 - **🔊 Playback.** Local files play through an `<audio>` element routed into a 10-band Web
   Audio equalizer. YouTube tracks play inside YouTube's iframe, so the equalizer does not
   reach them.
@@ -224,8 +222,7 @@ is a real page; the player routes are `noindex` by meta tag and by header. Unkno
 
 ## 🔒 Security
 
-- The CSP allows scripts only from this origin and `www.youtube.com`. `'unsafe-eval'` is
-  required by Alpine's standard build. Frames come from YouTube. Media comes from this
+- The CSP allows scripts only from this origin and `www.youtube.com`. Frames come from YouTube. Media comes from this
   origin and the iTunes preview host.
 - No API key is required. `deploy/adimusic.env` (git-ignored, mode 600) only holds optional
   bind settings.
