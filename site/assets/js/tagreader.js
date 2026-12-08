@@ -68,6 +68,7 @@ function readID3(buf) {
     if (id === 'TIT2' || id === 'TT2') tags.title = id3TextFrame(body);
     else if (id === 'TPE1' || id === 'TP1') tags.artist = id3TextFrame(body);
     else if (id === 'TPE2' || id === 'TP2') tags.albumArtist = id3TextFrame(body);
+    else if (id === 'TCON' || id === 'TCO') tags.genre = id3TextFrame(body);
     else if (id === 'TALB' || id === 'TAL') tags.album = id3TextFrame(body);
     else if (id === 'TRCK' || id === 'TRK') tags.trackNo = parseInt(id3TextFrame(body), 10) || 0;
     else if (id === 'TDRC' || id === 'TYER' || id === 'TYE') tags.year = (id3TextFrame(body).match(/\d{4}/) || [''])[0];
@@ -103,6 +104,7 @@ function readMP4(buf) {
       if (type === '©nam') tags.title = text();
       else if (type === '©ART') tags.artist = text();
       else if (type === 'aART') tags.albumArtist = text();
+      else if (type === '©gen') tags.genre = text();
       else if (type === '©alb') tags.album = text();
       else if (type === '©day') tags.year = (text().match(/\d{4}/) || [''])[0];
       else if (type === 'trkn' && payload.length >= 4) tags.trackNo = (payload[2] << 8) | payload[3];
@@ -150,6 +152,7 @@ function readFLAC(buf) {
         if (k === 'TITLE') tags.title = v;
         else if (k === 'ARTIST') tags.artist = v;
         else if (k === 'ALBUMARTIST') tags.albumArtist = v;
+        else if (k === 'GENRE') tags.genre = v;
         else if (k === 'ALBUM') tags.album = v;
         else if (k === 'TRACKNUMBER') tags.trackNo = parseInt(v, 10) || 0;
         else if (k === 'DATE') tags.year = (v.match(/\d{4}/) || [''])[0];

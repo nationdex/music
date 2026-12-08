@@ -17,7 +17,7 @@ export const DEFAULT_SETTINGS = {
 };
 
 // ------------------------------------------------------------ upstream APIs
-// nginx proxies these prefixes (see deploy/nginx.conf); no API key is needed:
+// Bun proxies these prefixes (see server/upstreams.js); no API key is needed:
 // injected there and never reaches the browser.
 
 export const API = {
@@ -34,11 +34,17 @@ export const ADI_PROVIDERS = [
   'unison',
   'amll-ttml-db',
   'lrc-red',
-  'vgjr-spotify',
-  'vgjr-kugou',
-  'vgjr-shazam',
-  'vgjr-tidal',
-  'vgjr-deezer',
+  'spotify',
+  'kugou',
+  'netease',
+  'qqmusic',
+  'kuwo',
+  'migu',
+  'musixmatch',
+  'youtube-music',
+  'apple-music',
+  'deezer',
+  'lyricsovh',
   'popcat'
 ];
 

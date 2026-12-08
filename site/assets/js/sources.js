@@ -61,7 +61,7 @@ function musicResult(title, description = '') {
 
 /** Maps an Audius /v1/tracks/search response to search rows. Non-streamable tracks are dropped. */
 export function parseAudiusSearch(data, base = '', content = 'music') {
-  return ((data && data.data) || [])
+  return (Array.isArray(data?.data) ? data.data : [])
     .filter((t) => t && t.id && t.is_streamable !== false && !(t.access && t.access.stream === false))
     .filter((t) => content !== 'music' || (!nonMusic.test(t.title || '') && !/^(?:podcast|audiobook|spoken word|comedy)$/i.test(t.genre || '')))
     .map((t) => ({
@@ -69,6 +69,7 @@ export function parseAudiusSearch(data, base = '', content = 'music') {
         : t.is_explicit === true || musicResult(t.title) === 'explicit' ? 'explicit'
         : t.is_explicit === false ? 'clean' : 'unknown',
       id: AUDIUS_PREFIX + t.id,
+      genre: t.genre || '',
       title: t.title || '',
       channel: (t.user && t.user.name) || '',
       artwork: (t.artwork && (t.artwork['480x480'] || t.artwork['1000x1000'] || t.artwork['150x150'])) || undefined,
@@ -129,7 +130,7 @@ export function parseInnertubeSearch(data, content = 'music') {
   return out;
 }
 
-async function innertubeSearch(term, _limit, mode, content) {
+async function innertubeSearch(term, _limit, mode, content, useMusicHint = true) {
   const res = await fetch(API.innertube + '/search', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -138,7 +139,7 @@ async function innertubeSearch(term, _limit, mode, content) {
         client: { clientName: 'WEB', clientVersion: '2.20260101.00.00', hl: 'en', gl: 'US' },
         user: { lockedSafetyMode: mode !== 'all' }
       },
-      query: content === 'music' ? term + ' music' : term,
+      query: useMusicHint && content === 'music' && !/\bmusic$/i.test(term.trim()) ? term + ' music' : term,
       params: 'EgIQAQ%3D%3D' // type = video
     })
   });
@@ -150,7 +151,15 @@ async function innertubeSearch(term, _limit, mode, content) {
 // Try the next provider when no playable rows pass the current filter.
 export async function youtubeSearch(term, limit = 24, mode = 'standard', content = 'music') {
   let answered = false;
-  const searches = mode === 'clean' ? [audiusSearch] : [innertubeSearch, audiusSearch];
+  const searches = mode === 'clean' ? [] : [innertubeSearch];
+  if (mode !== 'clean' && content === 'music' && !/\bmusic$/i.test(term.trim())) {
+    searches.push((...args) => innertubeSearch(...args, false));
+  }
+  searches.push(audiusSearch);
+  const simplified = term.replace(/\s*[-–—:/]\s*/g, ' ').replace(/\s+/g, ' ').trim();
+  if (simplified && simplified !== term) {
+    searches.push((_term, ...args) => audiusSearch(simplified, ...args));
+  }
   for (const search of searches) {
     try {
       const rows = await search(term, limit, mode, content);

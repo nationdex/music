@@ -27,7 +27,7 @@ async function fetchAdiLyrics(o) {
   if (['word', 'line', 'plain', 'best'].includes(o.prefer)) q.set('prefer', o.prefer);
   if (ADI_PROVIDERS.includes(o.provider)) q.set('provider', o.provider);
   const data = await getJson(API.adi + '/api/lyrics?' + q);
-  return data && data.found ? normalizeLyrics(data.best, 'adi-lyrics') : null;
+  return data?.found ? normalizeLyrics(data.lyrics ?? data.best, 'adi-lyrics') : null;
 }
 
 async function fetchLrclibLyrics(o) {
@@ -60,12 +60,14 @@ async function fetchLrcmuxLyrics(o) {
 
 // provider: auto -> aggregator, LRCLIB, LRC Mux | adi | lrclib | lrcmux | <adapter id> (pinned aggregator)
 export async function resolveLyrics(o) {
-  const w = o.provider;
+  // Older installations can still have a provider saved under its original ID.
+  const aliases = { 'vgjr-spotify': 'spotify', 'vgjr-kugou': 'kugou', 'vgjr-deezer': 'deezer' };
+  const w = Object.hasOwn(aliases, o.provider) ? aliases[o.provider] : o.provider;
   let steps = ['adi', 'lrclib', 'lrcmux'];
   if (['adi', 'lrclib', 'lrcmux'].includes(w)) steps = [w];
   else if (ADI_PROVIDERS.includes(w)) steps = ['adi'];
   for (const step of steps) {
-    const rec = step === 'adi' ? await fetchAdiLyrics(o) : step === 'lrclib' ? await fetchLrclibLyrics(o) : await fetchLrcmuxLyrics(o);
+    const rec = step === 'adi' ? await fetchAdiLyrics({ ...o, provider: w }) : step === 'lrclib' ? await fetchLrclibLyrics(o) : await fetchLrcmuxLyrics(o);
     if (rec) return rec;
   }
   return null;

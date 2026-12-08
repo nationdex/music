@@ -28,19 +28,18 @@ Material 3.
 | --- | --- |
 | 🧩 UI and logic | Native ES modules, browser APIs and static HTML fragments |
 | 🎨 Styling | Plain CSS. No build step, no Node |
-| 🌐 Serving | nginx, configuration only: static files, SSI partials, cached API proxies |
+| 🌐 Serving | Bun: static files, HTML templates, cached API proxies |
 | 💾 Storage | IndexedDB for audio, tags and cover art. localStorage for settings and playlists |
-| 📝 Lyrics | [Adi Lyrics](https://lyrics.adi.rest), with LRCLIB and LRC Mux as fallbacks |
+| 📝 Lyrics | [Adi Lyrics](https://github.com/adidotzip/lyrics) via its production API at `lyrics.adi.rest`, with LRCLIB and LRC Mux as fallbacks |
 | ▶️ Full tracks | YouTube IFrame Player API. Search needs no API key: Innertube first, then Audius (plain audio element), then Apple previews |
 | 🍎 Previews | iTunes Search API, 30-second clips |
 
-The browser cannot serve HTTP or keep an API key secret. nginx does both, through a
-config file. The project has no custom server code.
+Bun serves the site and forwards the allowlisted API routes. The browser runs the player.
 
 ## 📁 Structure
 
 ```
-site/                 everything nginx serves
+site/                 website files
   index.html          landing page
   app.html            player shell (served for /library/*, /discovery, /settings, /player)
   components/         page fragments fetched by the router
@@ -52,7 +51,8 @@ site/                 everything nginx serves
     js/               ES modules: app controller, route views, tags, db, lyrics,
                       sources, palette, router, config, util, theme, pwa
   fonts/ images/      M PLUS Rounded 1c subsets, icons, logo, screenshots
-deploy/               nginx config, systemd unit, env file, install and prepare scripts
+server/               Bun server, templates, and API proxies
+deploy/               systemd unit and optional local environment file
 tools/discord-rpc/    optional Discord presence bridge (runs on your computer, not on the server)
 mobile/               Flutter app for Android and iOS
 tests/smoke.sh        route, header and proxy checks against a running instance
@@ -107,7 +107,7 @@ Adi Music is a PWA: a web app manifest, a service worker, and install prompts.
 
 **HTTPS is required.** Browsers register service workers and offer install only on
 `https://` or `localhost`. Over plain HTTP on a LAN address the site works but is not
-installable. Put Caddy, or nginx with certificates, in front (see Run).
+installable. Put an HTTPS terminator in front (see Run).
 
 What the app provides:
 
@@ -124,7 +124,7 @@ What the app provides:
 - 🎭 **Icons.** Standard and maskable PNGs, an iOS touch icon, and a favicon.
 
 Not included: iOS splash images (iOS shows a plain screen while launching) and Web Share
-Target (the nginx proxies are GET-only).
+Target (the stream proxy is GET-only).
 
 ## 🎨 Styling
 
@@ -142,21 +142,27 @@ holds entrance and feedback animations.
 ## 🚀 Run
 
 ```bash
-sh deploy/install-service.sh       # installs the user unit (needs nginx)
-systemctl --user restart adimusic
-journalctl --user -u adimusic -f
-sh tests/smoke.sh http://127.0.0.1:3030
+bun server/index.js
 ```
 
-Settings live in `deploy/adimusic.env`:
+Install Bun 1.4.5. No package install or build step is needed. Set these environment variables for direct runs, or put them in `deploy/adimusic.env` for systemd:
 
 | Variable | Default | Effect |
 | --- | --- | --- |
 | `ADI_HTTP_HOST` | `127.0.0.1` | Bind address. Use `0.0.0.0` for the LAN |
 | `ADI_HTTP_PORT` | `3000` | Listen port |
 
-`deploy/prepare.sh` writes these into `run/listen.conf` before nginx starts. TLS is not
-handled here. Put Caddy, or nginx with certificates, in front for HTTPS.
+For the checkout at `~/Documents/adimusic`, install or replace the user unit and reload it:
+
+```bash
+install -D deploy/adimusic.service ~/.config/systemd/user/adimusic.service
+systemctl --user daemon-reload
+systemctl --user enable adimusic
+systemctl --user restart adimusic
+journalctl --user -u adimusic -f
+```
+
+The user service searches the standard system binary directories and `~/.bun/bin` for Bun. It reads service configuration from `deploy/adimusic.env`. For a public deployment, use the existing HTTPS terminator and set `ADI_PUBLIC_URL` to the public origin.
 
 ## 🛣️ Routes
 
@@ -198,21 +204,11 @@ the version before this work:
 
 What changed:
 
-- **Cache forever, update instantly.** Asset URLs carry `?v=<content hash>` (`deploy/prepare.sh`) and are
+- **Cache forever, update instantly.** Asset URLs carry `?v=<content hash>` and are
   served `immutable`. Pages, the worker and the manifest always revalidate.
 - **No request waterfall.** The player's ES modules are `modulepreload`ed, and the CSS reset is inlined
   in `app.css` instead of an `@import`.
 - **Smaller files.** The landing screenshot is WebP (24 KB instead of 96 KB), served with `<picture>`.
-- **Precompression** (optional): `sh deploy/optimize.sh` builds `dist/` with `.gz` and `.br` copies. nginx
-  serves them without compressing per request, and Brotli works without the nginx brotli module.
-
-```bash
-sh deploy/optimize.sh               # builds dist/; needs gzip, with optional brotli for .br
-systemctl --user restart adimusic   # serves dist/ while it matches site/
-```
-
-Every compressed file is decompressed and compared before it is kept.
-`dist/` is ignored by Git and served only while it matches `site/`.
 
 **SEO.** Every page includes `partials/seo.html`, which sets the title, description, canonical URL, Open
 Graph and Twitter card from a few variables. Set `ADI_PUBLIC_URL` in `deploy/adimusic.env` to the real

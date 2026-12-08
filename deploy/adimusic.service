@@ -1,16 +1,16 @@
 [Unit]
-Description=Adi Music - static website and player, served by nginx
+Description=Adi Music - static website and player, served by Bun
 After=network.target
 
 [Service]
-Type=simple
+Type=exec
 WorkingDirectory=%h/Documents/adimusic
-EnvironmentFile=%h/Documents/adimusic/deploy/adimusic.env
-ExecStartPre=/bin/sh deploy/prepare.sh
-ExecStart=/usr/sbin/nginx -p %h/Documents/adimusic/ -c deploy/nginx.conf -e run/error.log -g "daemon off;"
-ExecReload=/usr/sbin/nginx -p %h/Documents/adimusic/ -c deploy/nginx.conf -e run/error.log -s reload
+EnvironmentFile=-%h/Documents/adimusic/deploy/adimusic.env
+ExecSearchPath=/usr/local/bin:/usr/bin:/bin:%h/.bun/bin
+ExecStart=bun --no-env-file server/index.js
 Restart=on-failure
 RestartSec=2
+TimeoutStopSec=15
 
 # --- operational ---
 StandardOutput=journal

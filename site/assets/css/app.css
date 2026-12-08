@@ -1063,3 +1063,67 @@ dialog.m3-dialog::backdrop {
     font-size: 16px;
   }
 }
+
+/* The little chevron in the EQ opens AYAUMUSIK. */
+.aya-toggle {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  opacity: 0.65;
+  cursor: pointer;
+}
+.aya-toggle:hover,
+.aya-toggle[aria-pressed='true'] {
+  background: var(--color-surface-container-highest, #362f42);
+  color: inherit;
+  opacity: 1;
+}
+.aya-panel {
+  margin: 0 1.5rem 0.75rem;
+  overflow: hidden;
+  border: 1px solid #7468aa;
+  border-radius: 0.9rem;
+  background: #100d22;
+  color: #ede9ff;
+}
+.aya-panel[hidden] { display: none; }
+.aya-screen {
+  position: relative;
+  isolation: isolate;
+  height: clamp(6rem, 28vw, 10rem);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 3px, #dbb9ff12 4px 5px),
+    radial-gradient(ellipse at 50% 100%, #481959, #141d40 53%, #08071c 80%);
+}
+.aya-mark {
+  position: absolute;
+  inset: 10% 26%;
+  clip-path: polygon(50% 0, 100% 100%, 75% 88%, 49% 29%, 23% 92%, 0 100%);
+  background: linear-gradient(157deg, #f8ffff 7%, #94ffe9 24%, #7d75ff 49%, #ff8ad9 71%, #fcf9ff 89%);
+  opacity: .85;
+}
+.aya-screen canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: screen;
+}
+.aya-caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .25rem 1rem;
+  padding: .45rem .7rem;
+  font-size: .75rem;
+}
+.aya-caption strong {
+  color: #a3ffea;
+  font-style: italic;
+  letter-spacing: .12em;
+}

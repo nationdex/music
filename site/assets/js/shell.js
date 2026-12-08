@@ -319,6 +319,7 @@ export function mountShell(app) {
   });
 
   bind('eq-form', 'submit', (event) => event.preventDefault());
+  bind('aya-toggle', 'click', () => app.toggleAya());
   bind('eq-toggle', 'click', () => app.toggleEq());
   bind('eq-auto', 'click', () => app.toggleEqAuto());
   bind('eq-reset', 'click', () => app.resetEq());
@@ -339,14 +340,18 @@ export function mountShell(app) {
 
   let responseKey;
   function updateEqualizer() {
+    one('aya-toggle').setAttribute('aria-pressed', String(app.ayaEnabled));
+    root.querySelector('#ayau-panel').hidden = !app.ayaEnabled;
+    setText(one('aya-preset'), app.ytMode ? 'YouTube · static visual' :
+      !app.eq.enabled ? 'Visualizer · EQ off' : 'Auto EQ · ' + app.ayaProfile);
     const { enabled, auto, preset, gains } = app.eq;
     const preamp = app.eqPreamp;
-    const nextResponseKey = [enabled, preamp, ...gains].join(',');
+    const nextResponseKey = [enabled, preamp, ...gains, app.ayaEnabled, app.ayaProfile].join(',');
     if (responseKey !== nextResponseKey) {
       eqPath.setAttribute('d', app.eqCurve);
       responseKey = nextResponseKey;
     }
-    eqResponse.setAttribute('aria-label', 'Frequency response, ' + preset + ' preset');
+    eqResponse.setAttribute('aria-label', 'Frequency response, ' + (app.ayaEnabled ? 'AYAUMUSIK ' + app.ayaProfile : preset) + ' preset');
     eqToggle.classList.toggle('checked', enabled);
     eqToggle.setAttribute('aria-checked', enabled);
     shadeButton(eqAuto, auto);

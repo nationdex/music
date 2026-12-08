@@ -175,7 +175,7 @@
   <dialog id="dlg-equalizer" class="m3-dialog" style="--dialog-width: 46rem">
     <form data-shell="eq-form" method="dialog" class="contents">
       <header class="flex items-center justify-between gap-3 px-6 py-5">
-        <div class="text-headline-sm">Equalizer</div>
+        <div class="flex items-center gap-2"><div class="text-headline-sm">Equalizer</div><button data-shell="aya-toggle" class="aya-toggle" type="button" aria-label="AYAUMUSIK" aria-pressed="false" aria-controls="ayau-panel" title="AYAUMUSIK">⌃</button></div>
         <div class="flex items-center gap-3">
           <button data-shell="eq-toggle" type="button" aria-checked="false" role="switch" class="m3-switch" aria-label="Equalizer on">
             <span class="hover"></span>
@@ -185,6 +185,13 @@
         </div>
       </header>
       <div class="flex flex-col text-onSurfaceVariant">
+        <section id="ayau-panel" class="aya-panel" hidden aria-label="AYAUMUSIK visualizer">
+          <div class="aya-screen" aria-hidden="true">
+            <div class="aya-mark"></div>
+            <canvas id="aya-spectrum" width="600" height="200"></canvas>
+          </div>
+          <div class="aya-caption"><strong>AYAUMUSIK</strong><span data-shell="aya-preset"></span></div>
+        </section>
         <p data-shell="eq-youtube" hidden class="mx-6 mb-3 rounded-lg bg-tertiaryContainer px-3 py-2 text-body-sm text-onTertiaryContainer">YouTube tracks play inside YouTube's own player, so the equalizer cannot change them. It works on your own files and on Apple previews.</p>
         <div class="mb-3 flex gap-2 overflow-x-auto px-6 pb-1" role="listbox" aria-label="Presets">
           <button data-shell="eq-custom" hidden type="button" class="m3-button-base tonal-button h-8 shrink-0 px-4 text-label-lg" aria-selected="true" disabled><span class="button-content">Custom</span></button>

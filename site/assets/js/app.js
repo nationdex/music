@@ -8,6 +8,8 @@ import {
   EQ_PRESETS,
   EQ_RANGE,
   Equalizer,
+  ayaPreset,
+  drawAyaSpectrum,
   autoPreamp,
   clampDb,
   curvePath,
@@ -464,6 +466,7 @@ function createApp() {
           artists: artist ? artist.split(/\s*[,&;]\s*/).filter(Boolean) : ['Unknown artist'],
           albumArtist: tags.albumArtist || '',
           album: tags.album || 'Unknown album',
+          genre: tags.genre || '',
           year: tags.year || '',
           trackNo: tags.trackNo || 0,
           duration,
@@ -499,6 +502,7 @@ function createApp() {
         artist: item.artist,
         artists: [item.artist],
         album: item.album || 'Discovery',
+        genre: item.genre || '',
         year: '',
         trackNo: 0,
         duration: item.duration || 0,
@@ -875,6 +879,7 @@ function createApp() {
         artist: item.artist,
         artists: [item.artist],
         album: item.album || 'Discovery',
+        genre: item.genre || '',
         artwork: item.artwork || null,
         duration: item.duration || 0,
         source: item.source || 'remote',
@@ -1252,15 +1257,32 @@ function createApp() {
       // The spectrum only animates while the dialog is open and the user has not asked for less motion.
       this.$watch('dialog.type', (type) => (type === 'equalizer' ? this.$nextTick(() => this.startSpectrum()) : this.stopSpectrum()));
       this.$watch('isPlaying', () => this.dialog.type === 'equalizer' && this.startSpectrum());
+      this.$watch('currentTrack', () => { if (this.ayaEnabled) this.eqSync(); });
+      this.$watch('ytMode', () => { if (this.dialog.type === 'equalizer') this.startSpectrum(); });
     },
 
     // Applies this.eq to the audio. The graph is only built once the equalizer actually does something.
+    ayaEnabled: false,
+    get ayaProfile() {
+      return ayaPreset(this.currentTrack);
+    },
+    get eqPlaybackState() {
+      return this.ayaEnabled
+        ? { ...this.eq, preset: this.ayaProfile, gains: EQ_PRESETS[this.ayaProfile].map((gain) => gain * 0.5), auto: true }
+        : this.eq;
+    },
+    toggleAya() {
+      this.ayaEnabled = !this.ayaEnabled;
+      this.eqSync();
+      this.startSpectrum();
+    },
     eqSync() {
-      if (!equalizer && eqIsActive(this.eq)) equalizer = new Equalizer(this.audioEl);
+      const state = this.eqPlaybackState;
+      if (!equalizer && (eqIsActive(state) || this.ayaEnabled)) equalizer = new Equalizer(this.audioEl);
       if (equalizer && !equalizer.connected && !equalizer.connect()) return;
       if (equalizer) {
         equalizer.resume();
-        equalizer.apply(this.eq);
+        equalizer.apply(state);
         if (this.dialog.type === 'equalizer' && !spectrumFrame) this.startSpectrum();
       }
     },
@@ -1278,29 +1300,34 @@ function createApp() {
       return this.eq.preset in this.eq.custom;
     },
     get eqCurve() {
-      const dbs = responseDb(this.eq.enabled ? this.eq.gains : EQ_PRESETS.Flat, logFreqs(96), this.eq.enabled ? this.eqPreamp : 0);
+      const eq = this.eqPlaybackState;
+      const dbs = responseDb(eq.enabled ? eq.gains : EQ_PRESETS.Flat, logFreqs(96), effectivePreamp(eq));
       return curvePath(dbs, 300, 96);
     },
     get eqAffectsPlayback() {
       return !this.ytMode;
     },
     updateEqBand(idx, gainVal) {
+      this.ayaEnabled = false;
       this.eq.gains[idx] = clampDb(gainVal);
       this.eqChanged();
     },
     applyEqPreset(name) {
       const gains = EQ_PRESETS[name] || this.eq.custom[name];
       if (!gains) return;
+      this.ayaEnabled = false;
       this.eq.gains = gains.slice();
       this.eq.preset = name;
       this.eqSync();
     },
     setEqPreamp(db) {
+      this.ayaEnabled = false;
       this.eq.preamp = clampDb(db);
       this.eq.auto = false;
       this.eqSync();
     },
     toggleEqAuto() {
+      this.ayaEnabled = false;
       if (this.eq.auto) this.eq.preamp = Math.round(autoPreamp(this.eq.gains) * 2) / 2;
       this.eq.auto = !this.eq.auto;
       this.eqSync();
@@ -1310,6 +1337,7 @@ function createApp() {
       this.eqSync();
     },
     resetEq() {
+      this.ayaEnabled = false;
       Object.assign(this.eq, { gains: EQ_PRESETS.Flat.slice(), preset: 'Flat', preamp: 0, auto: true });
       this.eqSync();
     },
@@ -1339,13 +1367,15 @@ function createApp() {
     startSpectrum() {
       this.stopSpectrum();
       const canvas = document.getElementById('eq-spectrum');
-      const reduced = document.documentElement.classList.contains('reduce-motion');
+      const ayaCanvas = document.getElementById('aya-spectrum');
+      const reduced = document.documentElement.classList.contains('reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (!canvas || reduced || !equalizer || !equalizer.connected || !this.isPlaying || this.ytMode) return;
       const g = canvas.getContext('2d');
       const bins = new Uint8Array(equalizer.binCount);
       const draw = () => {
         spectrumFrame = requestAnimationFrame(draw);
         if (!equalizer.spectrum(bins)) return;
+        if (this.ayaEnabled && ayaCanvas) drawAyaSpectrum(ayaCanvas, bins);
         const { width: w, height: h } = canvas;
         g.clearRect(0, 0, w, h);
         g.fillStyle = getComputedStyle(canvas).color;
@@ -1369,6 +1399,8 @@ function createApp() {
     stopSpectrum() {
       if (spectrumFrame) cancelAnimationFrame(spectrumFrame);
       spectrumFrame = 0;
+      const canvas = document.getElementById('aya-spectrum');
+      canvas?.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
     },
 
     // ================================================================= lyrics
@@ -1520,6 +1552,7 @@ function createApp() {
             name: t.name,
             artist: t.artist,
             album: t.album,
+            genre: t.genre,
             artwork: t.artwork,
             duration: t.duration,
             source: t.source,
@@ -1827,6 +1860,7 @@ export function createDiscovery(app, update) {
                 name: r.title,
                 artist: r.channel,
                 album: 'Audius',
+                genre: r.genre,
                 artwork: r.artwork,
                 duration: r.duration || 0,
                 source: 'remote',
@@ -1856,6 +1890,7 @@ export function createDiscovery(app, update) {
               name: r.trackName,
               artist: r.artistName,
               album: r.collectionName,
+              genre: r.primaryGenreName,
               artwork: (r.artworkUrl100 || '').replace('100x100', '600x600'),
               previewUrl: r.previewUrl,
               duration: Math.round((r.trackTimeMillis || 0) / 1000),
@@ -1900,6 +1935,7 @@ export function createDiscovery(app, update) {
         name: t.name,
         artist: t.artist,
         album: t.album,
+        genre: t.genre,
         artwork: t.artwork,
         duration: t.duration,
         source: t.source,

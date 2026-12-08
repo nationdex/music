@@ -141,7 +141,7 @@ PY
 SITE="$(dirname "$0")/../site"
 hdr="$(curl -sI -m 20 "$BASE/sw.js")"
 echo "$hdr" | grep -qi '^content-type: .*javascript' && ok || bad "sw.js is not served as JavaScript"
-echo "$hdr" | grep -qi '^cache-control: no-cache' && ok || bad "sw.js must send Cache-Control: no-cache (restart nginx after config changes)"
+echo "$hdr" | grep -qi '^cache-control: no-cache' && ok || bad "sw.js must send Cache-Control: no-cache (restart Bun after config changes)"
 curl -sI -m 20 "$BASE/manifest.webmanifest" | grep -qi '^content-type: application/manifest+json' && ok || bad "manifest content type"
 for p in / /library/tracks; do
   html="$(curl -s -m 20 "$BASE$p")"

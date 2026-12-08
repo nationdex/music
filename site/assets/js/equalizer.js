@@ -37,6 +37,48 @@ export function defaultEq() {
   return { enabled: true, preset: 'Flat', gains: EQ_PRESETS.Flat.slice(), preamp: 0, auto: true, custom: {} };
 }
 
+// Use tagged genre first, then explicit style words in the track metadata.
+// A spectrum alone cannot reliably identify genre.
+export function ayaPreset(track) {
+  const genres = [
+    [/\b(?:hip[ -]?hop|rap|trap)\b/i, 'Hip-Hop'],
+    [/\b(?:electronic|techno|synthwave|drum and bass)\b/i, 'Electronic'],
+    [/\b(?:dance|house|disco|edm)\b/i, 'Dance'],
+    [/\b(?:rock|metal|punk|grunge)\b/i, 'Rock'],
+    [/\b(?:classical|orchestral|baroque|symphony)\b/i, 'Classical'],
+    [/\bjazz\b/i, 'Jazz'],
+    [/\b(?:acoustic|folk|unplugged)\b/i, 'Acoustic'],
+    [/\bpop\b/i, 'Pop']
+  ];
+  for (const text of [track?.genre, [track?.name, track?.album].filter(Boolean).join(' ')]) {
+    const match = genres.find(([pattern]) => pattern.test(text || ''));
+    if (match) return match[1];
+  }
+  return 'Flat';
+}
+
+export function drawAyaSpectrum(canvas, bins) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const { width, height } = canvas;
+  ctx.clearRect(0, 0, width, height);
+  ctx.lineWidth = 2;
+  for (let ribbon = 0; ribbon < 8; ribbon++) {
+    ctx.strokeStyle = `hsla(${165 + ribbon * 20}, 100%, 68%, 0.55)`;
+    ctx.beginPath();
+    for (let i = 0; i <= 48; i++) {
+      const t = i / 48;
+      const energy = (bins[Math.min(bins.length - 1, Math.floor(2 ** (t * 7)))] || 0) / 255;
+      const bend = Math.sin(i * 0.58 + ribbon * 0.7) * energy;
+      const x = width * (0.5 + (t - 0.5) * (0.57 + ribbon * 0.025));
+      const y = height * (0.18 + Math.abs(2 * t - 1) * 0.64 + bend * 0.08);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+}
+
 const num = (v, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
 export const clampDb = (v) => Math.max(-EQ_RANGE, Math.min(EQ_RANGE, num(v)));
 export const dbToGain = (db) => Math.pow(10, db / 20);
