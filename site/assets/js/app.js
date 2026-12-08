@@ -27,7 +27,7 @@ import { DEFAULT_SEED_HUE, DEFAULT_TOKENS, hexToHsl, rotateHex } from './palette
 import { buildPresence, presence } from './presence.js';
 import { pwa } from './pwa.js';
 import { resolveRoute } from './router.js';
-import { YTBridge, blockedVideos, cleanYouTubeMeta, findYouTubeAlternatives, itunesSearch, youtubeSearch } from './sources.js';
+import { YTBridge, blockedVideos, cleanYouTubeMeta, findAudioAlternatives, findYouTubeAlternatives, itunesSearch, youtubeSearch } from './sources.js';
 import { slugId } from './util.js';
 import { mountShell } from './shell.js';
 
@@ -1063,13 +1063,13 @@ function createApp() {
         YTBridge.setMuted(this.muted);
       } catch (e) {
         console.warn('YouTube playback failed:', e);
-        this.onYTError(e.message);
+        if (this.currentTrack === track && this.ytMode) this.onYTError(e.message);
       }
     },
     stopYouTube() {
       if (!this.ytMode) return;
-      YTBridge.stop();
       this.ytMode = false;
+      YTBridge.stop();
     },
     onYTState(state) {
       if (!this.ytMode) return;
@@ -1087,24 +1087,45 @@ function createApp() {
       if (d) this.duration = d;
       this.syncLyricHighlight();
     },
-    // 100 (gone), 101 and 150 (embedding blocked by the uploader or label) cannot be fixed by
-    // retrying the same video. Try another upload of the song first; skip only if none plays.
+    // Try other uploads for video errors, then look for the same track on audio services.
     async onYTError(code) {
-      const unplayable = ['100', '101', '150'].includes(String(code));
       const track = this.currentTrack;
-      if (unplayable && track && track.source === 'youtube' && track.videoId) {
-        if (String(code) !== '100') blockedVideos.add(track.videoId);
+      if (!this.ytMode || track?.source !== 'youtube') return;
+      if (ytFallback.altsFor === track.id && ytFallback.alts === null) return;
+      const attempt = ytFallback.tried;
+      const stillCurrent = () => this.currentTrack === track && ytFallback.tried === attempt;
+      const videoError = ['2', '5', '100', '101', '150'].includes(String(code));
+      if (videoError && track.videoId) {
+        if (['100', '101', '150'].includes(String(code))) blockedVideos.add(track.videoId);
         if (await this.tryYouTubeAlternative(track)) return;
       }
-      this.ytMode = false;
+      if (!stillCurrent()) return;
+      this.stopYouTube();
       this.isPlaying = false;
-      if (unplayable && this.queue.length > 1 && this.repeat !== 'one') {
+      const alternatives = await findAudioAlternatives(track, this.settings.discoveryRating);
+      for (const { url, label } of alternatives) {
+        if (!stillCurrent()) return;
+        this.loadSource(url);
+        this.audioEl.playbackRate = this.playbackSpeed;
+        try {
+          await this.audioEl.play();
+          if (!stillCurrent()) return;
+          this.isPlaying = true;
+          this.snackbar('Playing from ' + label + '.');
+          return;
+        } catch {
+          if (!stillCurrent()) return;
+        }
+      }
+      if (!stillCurrent()) return;
+      this.isPlaying = false;
+      if (this.queue.length > 1 && this.repeat !== 'one') {
         this.snackbar('Skipped: no playable version of this song was found.');
         this.nextTrack();
         return;
       }
       this.snackbar(
-        unplayable ? 'This song cannot be played from YouTube.' : 'This video cannot be played here (YouTube error ' + code + ')'
+        'No playable version found (YouTube error ' + code + ').'
       );
     },
 
@@ -1113,8 +1134,10 @@ function createApp() {
       ytFallback.tried.add(track.videoId);
       if (ytFallback.altsFor !== track.id) {
         ytFallback.altsFor = track.id;
-        ytFallback.alts = await findYouTubeAlternatives(track, [...ytFallback.tried], this.settings.discoveryRating);
-        if (this.currentTrack !== track) return true; // the user moved on while searching
+        const attempt = ytFallback.tried;
+        const alternatives = await findYouTubeAlternatives(track, [...attempt], this.settings.discoveryRating);
+        if (this.currentTrack !== track || ytFallback.tried !== attempt) return true;
+        ytFallback.alts = alternatives;
       }
       const next = (ytFallback.alts || []).find((a) => !ytFallback.tried.has(a.id) && !blockedVideos.has(a.id));
       if (!next) return false;

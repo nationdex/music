@@ -191,12 +191,15 @@ const normalize = (s) =>
 export async function findYouTubeAlternatives(track, exclude = [], mode = 'standard') {
   const wantName = normalize(track.name);
   const wantArtist = normalize(track.artist);
-  let rows = [];
-  try {
-    rows = await youtubeSearch((track.artist + ' ' + track.name).trim(), 15, mode);
-  } catch {
-    return [];
-  }
+  if (mode === 'clean') return [];
+  const term = [track.artist, track.name].filter(Boolean).join(' ');
+  const results = await Promise.allSettled([
+    innertubeSearch(term, 15, mode, 'music'),
+    innertubeSearch(term, 15, mode, 'music', false)
+  ]);
+  const rows = [...new Map(results.flatMap((result) =>
+    result.status === 'fulfilled' ? result.value.map((row) => [row.id, row]) : []
+  )).values()].filter((row) => allowedRating(row.rating, mode));
   return rows
     .filter((r) => !r.stream && r.id !== track.videoId && !exclude.includes(r.id))
     .map((r) => {
@@ -229,6 +232,26 @@ export async function itunesSearch(term, limit = 24, mode = 'standard', content 
       : row.collectionExplicitness?.toLowerCase() === 'explicit' ? 'explicit' : 'unknown';
     return allowedRating(rating, mode);
   }).slice(0, limit);
+}
+
+// Require both title and artist before substituting audio from another catalog.
+export async function findAudioAlternatives(track, mode) {
+  const name = normalize(track.name);
+  const artist = normalize(track.artist);
+  if (!name || !artist) return [];
+  const term = track.artist + ' ' + track.name;
+  const [audius, apple] = await Promise.allSettled([
+    audiusSearch(term, 24, mode, 'music'),
+    itunesSearch(term, 24, mode, 'music')
+  ]);
+  return [
+    ...(audius.value || []).filter((row) => allowedRating(row.rating, mode) &&
+      normalize(row.title) === name && normalize(row.channel) === artist)
+      .map((row) => ({ url: row.stream, label: 'Audius' })),
+    ...(apple.value || []).filter((row) =>
+      normalize(row.trackName) === name && normalize(row.artistName) === artist)
+      .map((row) => ({ url: row.previewUrl, label: 'Apple Music preview' }))
+  ];
 }
 
 // YouTube IFrame Player bridge. Full-length tracks; the player store routes here
