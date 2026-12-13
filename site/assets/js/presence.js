@@ -11,7 +11,7 @@ export function buildPresence(clientId, track, { playing, position, duration }, 
     details: track.name,
     state: playing ? 'by ' + (track.artist || 'Unknown artist') : (track.artist || 'Unknown artist') + ' · Paused',
     largeImage: art,
-    largeText: track.album || track.name
+    largeText: track.album || track.name,
   };
   // A progress bar only while playing and only when the length is known.
   if (playing && duration > 0) {
@@ -26,7 +26,7 @@ async function post(path, body) {
   const res = await fetch(BRIDGE + path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body || {})
+    body: JSON.stringify(body || {}),
   });
   let data = {};
   try {
@@ -60,7 +60,11 @@ export const presence = {
   },
 
   async update(payload) {
-    const key = JSON.stringify([payload.details, payload.state, payload.startTimestamp && Math.round(payload.startTimestamp / 2000)]);
+    const key = JSON.stringify([
+      payload.details,
+      payload.state,
+      payload.startTimestamp && Math.round(payload.startTimestamp / 2000),
+    ]);
     if (key === this._last && this.status === 'connected') return;
     try {
       const r = await post('/presence', payload);
@@ -82,5 +86,5 @@ export const presence = {
     } catch {
       /* the bridge is not running: nothing to clear */
     }
-  }
+  },
 };

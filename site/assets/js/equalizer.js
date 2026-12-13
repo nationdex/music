@@ -30,7 +30,7 @@ export const EQ_PRESETS = {
   Dance: [6, 5, 3, 0, 1, 3, 4, 3, 2, 0],
   Electronic: [6, 5, 2, 0, -2, 2, 1, 3, 5, 6],
   Loudness: [6, 4, 0, 0, -1, 0, -1, -4, 5, 1],
-  'Late Night': [2, 2, 1, 0, 0, -1, -2, -3, -3, -3]
+  'Late Night': [2, 2, 1, 0, 0, -1, -2, -3, -3, -3],
 };
 
 export function defaultEq() {
@@ -48,7 +48,7 @@ export function ayaPreset(track) {
     [/\b(?:classical|orchestral|baroque|symphony)\b/i, 'Classical'],
     [/\bjazz\b/i, 'Jazz'],
     [/\b(?:acoustic|folk|unplugged)\b/i, 'Acoustic'],
-    [/\bpop\b/i, 'Pop']
+    [/\bpop\b/i, 'Pop'],
   ];
   for (const text of [track?.genre, [track?.name, track?.album].filter(Boolean).join(' ')]) {
     const match = genres.find(([pattern]) => pattern.test(text || ''));
@@ -90,7 +90,9 @@ export function drawAyaSpectrum(canvas, bins) {
     ctx.fillStyle = '#fff';
     ctx.fillRect(x, floor - peaks[i] - 3, slot - 2, 2);
   }
-  canvas.parentElement?.querySelector('.aya-mark')?.style.setProperty('--aya-level', String(Math.min(1, (total / bars) * 2.2)));
+  canvas.parentElement
+    ?.querySelector('.aya-mark')
+    ?.style.setProperty('--aya-level', String(Math.min(1, (total / bars) * 2.2)));
 }
 
 const num = (v, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
@@ -112,7 +114,7 @@ export function normalizeEq(raw) {
     gains,
     preamp: Math.max(-EQ_RANGE, Math.min(EQ_RANGE, num(raw.preamp))),
     auto: raw.auto !== false,
-    custom
+    custom,
   };
 }
 
@@ -154,7 +156,7 @@ function coefficients(type, f0, db, fs, q) {
       A * (A + 1 - (A - 1) * cos - k),
       A + 1 + (A - 1) * cos + k,
       -2 * (A - 1 + (A + 1) * cos),
-      A + 1 + (A - 1) * cos - k
+      A + 1 + (A - 1) * cos - k,
     ];
   }
   return [
@@ -163,7 +165,7 @@ function coefficients(type, f0, db, fs, q) {
     A * (A + 1 + (A - 1) * cos - k),
     A + 1 - (A - 1) * cos + k,
     2 * (A - 1 - (A + 1) * cos),
-    A + 1 - (A - 1) * cos - k
+    A + 1 - (A - 1) * cos - k,
   ];
 }
 
@@ -182,7 +184,7 @@ function magnitude([b0, b1, b2, a0, a1, a2], w) {
 /** Combined response in dB of the ten bands (plus [preamp] dB) at each frequency in [freqs]. */
 export function responseDb(gains, freqs, preamp = 0, fs = 44100, q = EQ_Q) {
   const filters = EQ_FREQS.map((f, i) =>
-    coefficients(i === 0 ? 'lowshelf' : i === EQ_FREQS.length - 1 ? 'highshelf' : 'peaking', f, gains[i] || 0, fs, q)
+    coefficients(i === 0 ? 'lowshelf' : i === EQ_FREQS.length - 1 ? 'highshelf' : 'peaking', f, gains[i] || 0, fs, q),
   );
   return freqs.map((hz) => {
     const w = (2 * Math.PI * hz) / fs;

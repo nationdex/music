@@ -34,8 +34,7 @@ const securityHeaders = {
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'Permissions-Policy':
-    'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Content-Security-Policy':
     "default-src 'self'; script-src 'self' https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://audio-ssl.itunes.apple.com; font-src 'self'; connect-src 'self' http://127.0.0.1:6480 http://localhost:6480; frame-src https://www.youtube.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
@@ -48,14 +47,8 @@ async function treeVersion() {
   async function walk(directory, prefix = '') {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
       const name = prefix + entry.name;
-      if (entry.isDirectory())
-        await walk(join(directory, entry.name), name + '/');
-      else if (
-        entry.isFile() &&
-        !/\.(?:br|gz)$/.test(name) &&
-        entry.name !== '.source-hash'
-      )
-        files.push(name);
+      if (entry.isDirectory()) await walk(join(directory, entry.name), name + '/');
+      else if (entry.isFile() && !/\.(?:br|gz)$/.test(name) && entry.name !== '.source-hash') files.push(name);
     }
   }
   await walk(root);
@@ -69,17 +62,12 @@ async function treeVersion() {
   }
   return hash.digest('hex').slice(0, 12);
 }
-const version =
-  process.env.ADI_DEV === '1' ? Promise.resolve('dev') : treeVersion();
+const version = process.env.ADI_DEV === '1' ? Promise.resolve('dev') : treeVersion();
 
 function publicUrl(url) {
   const configured = (process.env.ADI_PUBLIC_URL || '').replace(/\/$/, '');
   if (configured) {
-    if (
-      !/^https?:\/\/[A-Za-z0-9.:[\]-]+(?::[0-9]+)?(?:\/[A-Za-z0-9._~/-]*)?$/.test(
-        configured,
-      )
-    )
+    if (!/^https?:\/\/[A-Za-z0-9.:[\]-]+(?::[0-9]+)?(?:\/[A-Za-z0-9._~/-]*)?$/.test(configured))
       throw new Error('Invalid ADI_PUBLIC_URL');
     return configured;
   }
@@ -92,11 +80,7 @@ function acceptedEncoding(header) {
     const [token, ...params] = part.trim().toLowerCase().split(';');
     const quality = params.find((item) => /^\s*q\s*=/.test(item));
     const parsed = quality ? Number(quality.split('=')[1]) : 1;
-    if (token)
-      qualities.set(
-        token,
-        Number.isFinite(parsed) && parsed >= 0 && parsed <= 1 ? parsed : 0,
-      );
+    if (token) qualities.set(token, Number.isFinite(parsed) && parsed >= 0 && parsed <= 1 ? parsed : 0);
   }
   const score = (name) => qualities.get(name) ?? qualities.get('*') ?? 0;
   if (score('br') > 0 && score('br') >= score('gzip')) return 'br';
@@ -108,17 +92,12 @@ export async function serveStatic(request) {
   const url = new URL(request.url);
   const path = url.pathname;
   const headers = new Headers(securityHeaders);
-  const respond = (body, status = 200) =>
-    new Response(request.method === 'HEAD' ? null : body, { status, headers });
+  const respond = (body, status = 200) => new Response(request.method === 'HEAD' ? null : body, { status, headers });
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     headers.set('Allow', 'GET, HEAD');
     return respond('Method not allowed', 405);
   }
-  if (
-    path === '/index.html' ||
-    path === '/privacy.html' ||
-    path === '/privacy/'
-  ) {
+  if (path === '/index.html' || path === '/privacy.html' || path === '/privacy/') {
     headers.set('Location', path === '/index.html' ? '/' : '/privacy');
     return respond(null, 301);
   }
@@ -132,9 +111,7 @@ export async function serveStatic(request) {
   } else if (path === '/privacy') {
     file = '/privacy.html';
     template = true;
-  } else if (
-    /^\/(?:library(?:\/.*)?|discovery|settings|player)\/?$/.test(path)
-  ) {
+  } else if (/^\/(?:library(?:\/.*)?|discovery|settings|player)\/?$/.test(path)) {
     file = '/app.html';
     template = true;
     headers.set('X-Robots-Tag', 'noindex, nofollow');
@@ -142,23 +119,15 @@ export async function serveStatic(request) {
     file = path + '.html';
     template = true;
     headers.set('X-Robots-Tag', 'noindex, nofollow');
-  } else if (
-    ['/sw.js', '/robots.txt', '/sitemap.xml', '/llms.txt'].includes(path)
-  ) {
+  } else if (['/sw.js', '/robots.txt', '/sitemap.xml', '/llms.txt'].includes(path)) {
     file = path;
     template = true;
-  } else if (
-    path === '/manifest.webmanifest' ||
-    path === '/favicon.ico' ||
-    path === '/app.html'
-  ) {
+  } else if (path === '/manifest.webmanifest' || path === '/favicon.ico' || path === '/app.html') {
     file = path;
     template = path === '/app.html';
     if (path === '/app.html') headers.set('X-Robots-Tag', 'noindex, nofollow');
   } else if (
-    /^\/(?:assets|images|fonts)\/(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*\/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*$/.test(
-      path,
-    ) &&
+    /^\/(?:assets|images|fonts)\/(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*\/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*$/.test(path) &&
     !/\.(?:br|gz)$/.test(path)
   ) {
     file = path;
@@ -199,26 +168,16 @@ export async function serveStatic(request) {
         ? 'public, max-age=31536000, immutable'
         : 'no-cache',
     );
-  else if (path.startsWith('/fonts/'))
-    headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+  else if (path.startsWith('/fonts/')) headers.set('Cache-Control', 'public, max-age=31536000, immutable');
   else if (path.startsWith('/images/'))
-    headers.set(
-      'Cache-Control',
-      'public, max-age=86400, stale-while-revalidate=604800',
-    );
+    headers.set('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
   else if (['/sitemap.xml', '/robots.txt', '/llms.txt'].includes(path))
     headers.set('Cache-Control', 'public, max-age=3600');
   else headers.set('Cache-Control', 'no-cache');
   if (path === '/sw.js') headers.set('Service-Worker-Allowed', '/');
-  if (
-    /^(?:text\/|application\/(?:javascript|json|manifest\+json)|image\/svg\+xml)/.test(
-      type,
-    )
-  ) {
+  if (/^(?:text\/|application\/(?:javascript|json|manifest\+json)|image\/svg\+xml)/.test(type)) {
     headers.set('Vary', 'Accept-Encoding');
-    const encoding =
-      body.length >= 512 &&
-      acceptedEncoding(request.headers.get('accept-encoding'));
+    const encoding = body.length >= 512 && acceptedEncoding(request.headers.get('accept-encoding'));
     if (encoding) {
       body = await compress[encoding](body);
       headers.set('Content-Encoding', encoding);

@@ -25,7 +25,15 @@ function shadeButton(button, selected) {
 
 function interceptLink(link, callback) {
   link.addEventListener('click', (event) => {
-    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey ||
+      event.shiftKey
+    )
+      return;
     event.preventDefault();
     callback();
   });
@@ -80,7 +88,7 @@ export function mountShell(app) {
     overlay: one('overlay'),
     menuGhost: one('menu-ghost'),
     eqName: one('eq-name'),
-    newPlaylistName: one('playlist-name')
+    newPlaylistName: one('playlist-name'),
   };
 
   const desktopNav = one('desktop-nav');
@@ -88,7 +96,7 @@ export function mountShell(app) {
   const navLinks = [];
   for (const [template, items] of [
     [one('desktop-nav-item'), app.nav],
-    [one('mobile-nav-item'), app.nav.filter((item) => item.name !== 'home')]
+    [one('mobile-nav-item'), app.nav.filter((item) => item.name !== 'home')],
   ]) {
     for (const item of items) {
       const link = template.content.firstElementChild.cloneNode(true);
@@ -136,7 +144,9 @@ export function mountShell(app) {
     event.preventDefault();
     app.dragging = true;
   });
-  window.addEventListener('dragleave', () => { app.dragging = false; });
+  window.addEventListener('dragleave', () => {
+    app.dragging = false;
+  });
   window.addEventListener('drop', (event) => {
     event.preventDefault();
     app.onDrop(event);
@@ -238,25 +248,41 @@ export function mountShell(app) {
   const snackbarTemplate = one('snackbar');
   const snackbarRows = new Map();
   function updateSnackbars() {
-    updateRows(snackbarTemplate, snackbarRows, app.snackbars, (entry) => entry.id, (element) => {
-      const button = element.querySelector('button');
-      const row = { element, button, message: element.firstElementChild, label: button.firstElementChild, entry: null };
-      button.addEventListener('click', () => {
-        row.entry.action?.run();
-        app.dismissSnackbar(row.entry.id);
-      });
-      return row;
-    }, (row, entry) => {
-      row.entry = entry;
-      setText(row.message, entry.message);
-      row.button.hidden = !entry.action;
-      setText(row.label, entry.action?.label);
-    });
+    updateRows(
+      snackbarTemplate,
+      snackbarRows,
+      app.snackbars,
+      (entry) => entry.id,
+      (element) => {
+        const button = element.querySelector('button');
+        const row = {
+          element,
+          button,
+          message: element.firstElementChild,
+          label: button.firstElementChild,
+          entry: null,
+        };
+        button.addEventListener('click', () => {
+          row.entry.action?.run();
+          app.dismissSnackbar(row.entry.id);
+        });
+        return row;
+      },
+      (row, entry) => {
+        row.entry = entry;
+        setText(row.message, entry.message);
+        row.button.hidden = !entry.action;
+        setText(row.label, entry.action?.label);
+      },
+    );
   }
 
-  const dialogs = Object.fromEntries(['equalizer', 'newPlaylist', 'addToPlaylist', 'confirm'].map((type) => [
-    type, document.getElementById('dlg-' + type)
-  ]));
+  const dialogs = Object.fromEntries(
+    ['equalizer', 'newPlaylist', 'addToPlaylist', 'confirm'].map((type) => [
+      type,
+      document.getElementById('dlg-' + type),
+    ]),
+  );
   for (const [type, dialog] of Object.entries(dialogs)) {
     dialog.addEventListener('cancel', (event) => {
       event.preventDefault();
@@ -274,7 +300,9 @@ export function mountShell(app) {
     event.preventDefault();
     app.submitNewPlaylist();
   });
-  bind('playlist-name', 'input', (event) => { app.dialog.name = event.target.value; });
+  bind('playlist-name', 'input', (event) => {
+    app.dialog.name = event.target.value;
+  });
   bind('playlist-new', 'click', () => app.openDialog('newPlaylist', { track: app.dialog.track }));
   bind('confirm', 'click', () => app.confirmDialog());
 
@@ -332,9 +360,13 @@ export function mountShell(app) {
     app.eqNaming = true;
     app.$nextTick(() => refs.eqName.focus());
   });
-  bind('eq-cancel-naming', 'click', () => { app.eqNaming = false; });
+  bind('eq-cancel-naming', 'click', () => {
+    app.eqNaming = false;
+  });
   bind('eq-save', 'click', () => app.saveEqPreset());
-  bind('eq-name', 'input', (event) => { app.eqCustomName = event.target.value; });
+  bind('eq-name', 'input', (event) => {
+    app.eqCustomName = event.target.value;
+  });
   bind('eq-name', 'keydown', (event) => {
     if (event.key !== 'Enter' || event.isComposing) return;
     event.preventDefault();
@@ -346,8 +378,10 @@ export function mountShell(app) {
   function updateEqualizer() {
     one('aya-toggle').setAttribute('aria-pressed', String(app.ayaEnabled));
     root.querySelector('#ayau-panel').hidden = !app.ayaEnabled;
-    setText(one('aya-preset'), app.ytMode ? 'YouTube · static visual' :
-      !app.eq.enabled ? 'Visualizer · EQ off' : 'Auto EQ · ' + app.ayaProfile);
+    setText(
+      one('aya-preset'),
+      app.ytMode ? 'YouTube · static visual' : !app.eq.enabled ? 'Visualizer · EQ off' : 'Auto EQ · ' + app.ayaProfile,
+    );
     const { enabled, auto, preset, gains } = app.eq;
     const preamp = app.eqPreamp;
     const nextResponseKey = [enabled, preamp, ...gains, app.ayaEnabled, app.ayaProfile].join(',');
@@ -355,7 +389,10 @@ export function mountShell(app) {
       eqPath.setAttribute('d', app.eqCurve);
       responseKey = nextResponseKey;
     }
-    eqResponse.setAttribute('aria-label', 'Frequency response, ' + (app.ayaEnabled ? 'AYAUMUSIK ' + app.ayaProfile : preset) + ' preset');
+    eqResponse.setAttribute(
+      'aria-label',
+      'Frequency response, ' + (app.ayaEnabled ? 'AYAUMUSIK ' + app.ayaProfile : preset) + ' preset',
+    );
     eqToggle.classList.toggle('checked', enabled);
     eqToggle.setAttribute('aria-checked', enabled);
     shadeButton(eqAuto, auto);
@@ -369,15 +406,22 @@ export function mountShell(app) {
     eqSave.disabled = !app.eqCustomName.trim();
     setValue(refs.eqName, app.eqCustomName);
 
-    updateRows(eqPreset, eqPresetRows, app.eqPresetNames, (name) => name, (element, name) => {
-      element.firstElementChild.textContent = name;
-      element.addEventListener('click', () => app.applyEqPreset(name));
-      return { element };
-    }, ({ element }, name) => {
-      const selected = name === preset;
-      element.setAttribute('aria-selected', selected);
-      shadeButton(element, selected);
-    });
+    updateRows(
+      eqPreset,
+      eqPresetRows,
+      app.eqPresetNames,
+      (name) => name,
+      (element, name) => {
+        element.firstElementChild.textContent = name;
+        element.addEventListener('click', () => app.applyEqPreset(name));
+        return { element };
+      },
+      ({ element }, name) => {
+        const selected = name === preset;
+        element.setAttribute('aria-selected', selected);
+        shadeButton(element, selected);
+      },
+    );
 
     const fraction = (db) => (db + eqRange) / (2 * eqRange);
     for (const [index, band] of eqBands.entries()) {
@@ -408,10 +452,17 @@ export function mountShell(app) {
         break;
       case 'addToPlaylist': {
         const playlists = app.playlistsView.filter((playlist) => playlist.id !== 'favorites');
-        updateRows(playlistTemplate, playlistRows, playlists, (playlist) => playlist.id, (element, playlist) => {
-          element.addEventListener('click', () => app.addTrackToPlaylist(app.dialog.track, playlist.id));
-          return { element, label: element.querySelector('span') };
-        }, (row, playlist) => setText(row.label, playlist.name));
+        updateRows(
+          playlistTemplate,
+          playlistRows,
+          playlists,
+          (playlist) => playlist.id,
+          (element, playlist) => {
+            element.addEventListener('click', () => app.addTrackToPlaylist(app.dialog.track, playlist.id));
+            return { element, label: element.querySelector('span') };
+          },
+          (row, playlist) => setText(row.label, playlist.name),
+        );
         playlistsEmpty.hidden = playlists.length > 0;
         break;
       }

@@ -44,7 +44,8 @@ async function unblob(row) {
 function reblob(row) {
   if (!row || typeof row !== 'object') return row;
   for (const [key, value] of Object.entries(row)) {
-    if (value && typeof value === 'object' && BUFFERED in value) row[key] = new Blob([value[BUFFERED]], { type: value.type });
+    if (value && typeof value === 'object' && BUFFERED in value)
+      row[key] = new Blob([value[BUFFERED]], { type: value.type });
   }
   return row;
 }

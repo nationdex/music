@@ -29,27 +29,14 @@ function discard(response) {
   response.body?.cancel().catch(() => {});
 }
 
-async function upstream(
-  request,
-  url,
-  forwardRange = true,
-  signal = request.signal,
-) {
+async function upstream(request, url, forwardRange = true, signal = request.signal) {
   for (let redirects = 0; redirects <= 5; redirects++) {
     signal.throwIfAborted();
-    if (
-      url.protocol !== 'https:' ||
-      url.username ||
-      url.password ||
-      url.port ||
-      isIP(url.hostname)
-    )
+    if (url.protocol !== 'https:' || url.username || url.password || url.port || isIP(url.hostname))
       throw new Error('Invalid destination');
     const addresses = await lookup(url.hostname, { all: true });
     signal.throwIfAborted();
-    const target = addresses.find(
-      ({ address, family }) => family === 4 && !blocked.check(address, 'ipv4'),
-    );
+    const target = addresses.find(({ address, family }) => family === 4 && !blocked.check(address, 'ipv4'));
     if (!target) throw new Error('No permitted address');
     const pinned = new URL(url);
     pinned.hostname = target.address;
@@ -59,8 +46,7 @@ async function upstream(
     });
     if (forwardRange)
       for (const name of ['range', 'if-range'])
-        if (request.headers.has(name))
-          headers.set(name, request.headers.get(name));
+        if (request.headers.has(name)) headers.set(name, request.headers.get(name));
     const headerTimeout = new AbortController();
     const timer = setTimeout(() => headerTimeout.abort(), 30000);
     let response;
@@ -92,12 +78,7 @@ async function findStreamMirror(request, base) {
   const discoverySignal = AbortSignal.any([request.signal, discovery.signal]);
   const attempts = [];
   const discoverAndRace = async () => {
-    const metadata = await upstream(
-      request,
-      new URL(`${base}?app_name=adimusic`),
-      false,
-      discoverySignal,
-    );
+    const metadata = await upstream(request, new URL(`${base}?app_name=adimusic`), false, discoverySignal);
     if (!metadata.ok) {
       discard(metadata);
       return null;
@@ -106,15 +87,12 @@ async function findStreamMirror(request, base) {
     discoverySignal.throwIfAborted();
     if (typeof stream?.url !== 'string') return null;
     const source = new URL(stream.url);
-    const mirrors = Array.isArray(stream.mirrors)
-      ? stream.mirrors.slice(0, 5)
-      : [];
+    const mirrors = Array.isArray(stream.mirrors) ? stream.mirrors.slice(0, 5) : [];
     const candidates = new Map([[source.href, source]]);
     for (const mirror of mirrors) {
       try {
         const candidate = new URL(mirror);
-        if (candidate.pathname !== '/' || candidate.search || candidate.hash)
-          continue;
+        if (candidate.pathname !== '/' || candidate.search || candidate.hash) continue;
         candidate.pathname = source.pathname;
         candidate.search = source.search;
         candidates.set(candidate.href, candidate);
@@ -165,18 +143,11 @@ export async function streamAudius(request, trackId) {
       status: 405,
       headers: { Allow: 'GET' },
     });
-  if (!/^[A-Za-z0-9]+$/.test(trackId))
-    return new Response('Invalid track ID', { status: 400 });
+  if (!/^[A-Za-z0-9]+$/.test(trackId)) return new Response('Invalid track ID', { status: 400 });
   const base = `https://api.audius.co/v1/tracks/${trackId}`;
   try {
-    let response = await upstream(
-      request,
-      new URL(`${base}/stream?app_name=adimusic&skip_play_count=true`),
-    );
-    if (
-      response.status >= 500 ||
-      (request.headers.has('range') && response.status === 200)
-    ) {
+    let response = await upstream(request, new URL(`${base}/stream?app_name=adimusic&skip_play_count=true`));
+    if (response.status >= 500 || (request.headers.has('range') && response.status === 200)) {
       const alternate = await findStreamMirror(request, base);
       if (alternate) {
         discard(response);
@@ -184,14 +155,7 @@ export async function streamAudius(request, trackId) {
       }
     }
     const outgoing = new Headers({ 'Cache-Control': 'no-store' });
-    for (const name of [
-      'content-type',
-      'content-length',
-      'content-range',
-      'accept-ranges',
-      'etag',
-      'last-modified',
-    ]) {
+    for (const name of ['content-type', 'content-length', 'content-range', 'accept-ranges', 'etag', 'last-modified']) {
       const value = response.headers.get(name);
       if (value) outgoing.set(name, value);
     }

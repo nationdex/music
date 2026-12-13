@@ -69,7 +69,7 @@ const PLAY = {
   startTimestamp: 1000,
   endTimestamp: 251000,
   largeImage: 'https://i.ytimg.com/vi/x/hqdefault.jpg',
-  largeText: 'Bad'
+  largeText: 'Bad',
 };
 
 describe('bridge', () => {
@@ -101,7 +101,7 @@ describe('bridge', () => {
     const response = await fetch(base + path, {
       method: method || (body !== undefined ? 'POST' : 'GET'),
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined
+      body: body !== undefined ? JSON.stringify(body) : undefined,
     });
     const text = await response.text();
     return { status: response.status, body: text ? JSON.parse(text) : {}, headers: response.headers };
@@ -146,7 +146,10 @@ describe('bridge', () => {
   test('a new application id reconnects', async () => {
     await call('/presence', { body: PLAY });
     await call('/presence', { body: { ...PLAY, clientId: '999999999999999999' } });
-    assert.deepEqual(discord.handshakes.map((h) => h.client_id), ['123456789012345678', '999999999999999999']);
+    assert.deepEqual(
+      discord.handshakes.map((h) => h.client_id),
+      ['123456789012345678', '999999999999999999'],
+    );
   });
 
   test('Discord not running is a clear 502', async () => {
@@ -163,7 +166,13 @@ describe('bridge', () => {
   });
 
   test('origin rules', async () => {
-    for (const ok of ['http://localhost:3030', 'http://127.0.0.1:3030', 'http://192.168.1.119:3030', 'http://10.0.0.5', 'https://music.example.com'])
+    for (const ok of [
+      'http://localhost:3030',
+      'http://127.0.0.1:3030',
+      'http://192.168.1.119:3030',
+      'http://10.0.0.5',
+      'https://music.example.com',
+    ])
       assert.equal((await call('/ping', { origin: ok })).status, 200, ok);
     for (const bad of ['https://evil.example', 'http://8.8.8.8', 'http://192.168.1.1.evil.example'])
       assert.equal((await call('/ping', { origin: bad })).status, 403, bad);

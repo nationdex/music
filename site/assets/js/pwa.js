@@ -8,7 +8,9 @@ const notify = () => listeners.forEach((fn) => fn());
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((e) => console.warn('Service worker not registered:', e));
+    navigator.serviceWorker
+      .register('/sw.js', { scope: '/' })
+      .catch((e) => console.warn('Service worker not registered:', e));
   });
 }
 
@@ -43,9 +45,12 @@ export const pwa = {
   get hint() {
     if (this.standalone) return '';
     if (isIos)
-      return isSafari ? 'Tap the Share button, then Add to Home Screen.' : 'Open this page in Safari, tap Share, then Add to Home Screen.';
+      return isSafari
+        ? 'Tap the Share button, then Add to Home Screen.'
+        : 'Open this page in Safari, tap Share, then Add to Home Screen.';
     if (isSafari) return 'In Safari, choose File, then Add to Dock.';
-    if (/firefox/i.test(ua) && !/android/i.test(ua)) return 'Firefox on desktop cannot install web apps. Use Chrome, Edge or Safari.';
+    if (/firefox/i.test(ua) && !/android/i.test(ua))
+      return 'Firefox on desktop cannot install web apps. Use Chrome, Edge or Safari.';
     if (/firefox/i.test(ua)) return 'Open the Firefox menu and tap Install.';
     return "Use your browser's menu and choose Install app or Add to Home screen.";
   },
@@ -61,5 +66,5 @@ export const pwa = {
   onChange(fn) {
     listeners.add(fn);
     window.matchMedia('(display-mode: standalone)').addEventListener('change', fn);
-  }
+  },
 };

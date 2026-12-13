@@ -54,7 +54,16 @@ function rows(host, name, create, key = (item) => item.id) {
 function routeLinks(host, app) {
   host.addEventListener('click', (event) => {
     const link = event.target.closest('a[href]');
-    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (
+      !link ||
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
     event.preventDefault();
     app.go(link.getAttribute('href'));
   });
@@ -95,7 +104,7 @@ function collectionCard(element, app, route, { selected = false } = {}) {
           element.classList.toggle('bg-surfaceContainerHigh', active);
         }
       }
-    }
+    },
   };
 }
 
@@ -157,7 +166,7 @@ function trackRow(element, app, play, { history = false } = {}) {
         favoriteIcon.parentNode.classList.toggle('text-primary', liked);
         icon(favoriteIcon, liked ? 'favorite' : 'favoriteOutline');
       }
-    }
+    },
   };
 }
 
@@ -168,7 +177,8 @@ function homeView(host, app) {
   const albumsSection = ref(host, 'albumsSection');
   routeLinks(host, app);
   const history = rows(host, 'history', (element) =>
-    trackRow(element, app, (index) => app.playFromList(app.history, index), { history: true }));
+    trackRow(element, app, (index) => app.playFromList(app.history, index), { history: true }),
+  );
   const playlists = rows(host, 'home-playlists', (element) => collectionCard(element, app, 'playlists'));
   const albums = rows(host, 'home-albums', (element) => collectionCard(element, app, 'albums'));
 
@@ -184,7 +194,7 @@ function homeView(host, app) {
       const libraryAlbums = app.albums;
       show(albumsSection, libraryAlbums.length > 0);
       albums(libraryAlbums.slice(0, 6));
-    }
+    },
   };
 }
 
@@ -193,8 +203,12 @@ function libraryControls(host, app) {
   const direction = ref(host, 'sortDirection');
   const sortIcon = ref(host, 'sortIcon');
   app.searchFilter = '';
-  search.addEventListener('input', () => { app.searchFilter = search.value; });
-  direction.addEventListener('click', () => { app.sortAsc = !app.sortAsc; });
+  search.addEventListener('input', () => {
+    app.searchFilter = search.value;
+  });
+  direction.addEventListener('click', () => {
+    app.sortAsc = !app.sortAsc;
+  });
   ref(host, 'libraryMenu').addEventListener('click', (event) => app.openLibraryMenu(event));
   return () => {
     if (search.value !== app.searchFilter) search.value = app.searchFilter;
@@ -226,7 +240,7 @@ function tracksView(host, app) {
       show(noResults, app.tracks.length > 0 && tracks.length === 0);
       show(trackList, tracks.length > 0);
       render(tracks);
-    }
+    },
   };
 }
 
@@ -257,7 +271,12 @@ function collectionView(host, app) {
   const kinds = {
     albums: { element: ref(host, 'albumList'), data: 'filteredAlbums', title: 'Album', icon: 'album' },
     artists: { element: ref(host, 'artistList'), data: 'filteredArtists', title: 'Artist', icon: 'person' },
-    playlists: { element: ref(host, 'playlistList'), data: 'filteredPlaylists', title: 'Playlist', icon: 'playlistMusic' }
+    playlists: {
+      element: ref(host, 'playlistList'),
+      data: 'filteredPlaylists',
+      title: 'Playlist',
+      icon: 'playlistMusic',
+    },
   };
   for (const [route, kind] of Object.entries(kinds)) {
     kind.render = rows(host, route, (element) => collectionCard(element, app, route, { selected: true }));
@@ -265,7 +284,8 @@ function collectionView(host, app) {
 
   let selected;
   const renderTracks = rows(host, 'detail-tracks', (element) =>
-    trackRow(element, app, (index) => app.playFromList(selected.tracks, index)));
+    trackRow(element, app, (index) => app.playFromList(selected.tracks, index)),
+  );
 
   ref(host, 'newPlaylistButton').addEventListener('click', () => app.openDialog('newPlaylist'));
   ref(detail, 'closeDetail').addEventListener('click', () => app.closeDetail());
@@ -309,7 +329,7 @@ function collectionView(host, app) {
       icon(fallbackIcon, isArtist ? 'person' : 'album');
       icon(detailIcon, kind.icon);
       play.disabled = shuffle.disabled = tracks.length === 0;
-    }
+    },
   };
 }
 
@@ -343,7 +363,7 @@ function discoveryRow(element, app, discovery) {
       save.disabled = saved;
       attribute(save, 'aria-label', saved ? 'In your library' : 'Add to library');
       icon(saveIcon, saved ? 'check' : 'plus');
-    }
+    },
   };
 }
 
@@ -358,18 +378,29 @@ function discoveryView(host, app, createDiscovery) {
   const count = ref(host, 'count');
   const source = ref(host, 'source');
   const discovery = createDiscovery(app, update);
-  const render = rows(host, 'results', (element) =>
-    discoveryRow(element, app, discovery), (item, index) => item.id ?? index);
+  const render = rows(
+    host,
+    'results',
+    (element) => discoveryRow(element, app, discovery),
+    (item, index) => item.id ?? index,
+  );
 
   ref(host, 'back').addEventListener('click', () => app.goBack());
   ref(host, 'discoveryMenu').addEventListener('click', (event) => app.openDiscoveryMenu(event));
-  search.addEventListener('input', () => { discovery.query = search.value; });
+  search.addEventListener('input', () => {
+    discovery.query = search.value;
+  });
   ref(host, 'searchForm').addEventListener('submit', (event) => {
     event.preventDefault();
     discovery.search(discovery.query);
   });
   discovery.init();
-  return { update, destroy() { discovery.searchVersion++; } };
+  return {
+    update,
+    destroy() {
+      discovery.searchVersion++;
+    },
+  };
 
   function update() {
     const ready = !discovery.loading && !discovery.error;
@@ -380,15 +411,33 @@ function discoveryView(host, app, createDiscovery) {
     text(error, discovery.error);
     text(title, discovery.title);
     text(count, discovery.results.length + ' songs');
-    text(source, discovery.source === 'youtube' ? 'Full tracks from YouTube' : discovery.source === 'audius' ? 'Full tracks from Audius' : '30-second Apple previews');
+    text(
+      source,
+      discovery.source === 'youtube'
+        ? 'Full tracks from YouTube'
+        : discovery.source === 'audius'
+          ? 'Full tracks from Audius'
+          : '30-second Apple previews',
+    );
     render(discovery.results);
   }
 }
 
 const views = { home: homeView, tracks: tracksView, collection: collectionView, discovery: discoveryView };
 const libraryKeys = [
-  'tracks', 'history', 'favoriteIds', 'customPlaylists', 'searchFilter', 'sortKey', 'sortAsc',
-  'route', 'narrow', 'currentTrack', 'isPlaying', 'queue', 'queueOrig'
+  'tracks',
+  'history',
+  'favoriteIds',
+  'customPlaylists',
+  'searchFilter',
+  'sortKey',
+  'sortAsc',
+  'route',
+  'narrow',
+  'currentTrack',
+  'isPlaying',
+  'queue',
+  'queueOrig',
 ];
 
 export function mountLibraryView(host, app, fragment, createDiscovery) {
@@ -397,6 +446,6 @@ export function mountLibraryView(host, app, fragment, createDiscovery) {
     update(changed) {
       if (!changed || libraryKeys.some((key) => changed.has(key))) view.update();
     },
-    destroy: view.destroy
+    destroy: view.destroy,
   };
 }

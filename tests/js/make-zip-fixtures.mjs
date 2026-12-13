@@ -61,13 +61,25 @@ function buildZip(entries, { comment = '', zip64Tail = false } = {}) {
     const flags = (/[^\x00-\x7f]/.test(entry.name) ? 0x800 : 0) | (entry.descriptor ? 8 : 0);
     const start = offset;
     const big = (n) => (entry.zip64 ? 0xffffffff : n);
-    const localExtra = entry.zip64 ? Buffer.concat([u16(1), u16(16), u64(data.length), u64(packed.length)]) : Buffer.alloc(0);
+    const localExtra = entry.zip64
+      ? Buffer.concat([u16(1), u16(16), u64(data.length), u64(packed.length)])
+      : Buffer.alloc(0);
     push(
       Buffer.concat([
-        u32(0x04034b50), u16(entry.zip64 ? 45 : 20), u16(flags), u16(method), u16(DOS_TIME), u16(DOS_DATE),
-        u32(entry.descriptor ? 0 : crc), u32(entry.descriptor ? 0 : big(packed.length)), u32(entry.descriptor ? 0 : big(data.length)),
-        u16(name.length), u16(localExtra.length), name, localExtra
-      ])
+        u32(0x04034b50),
+        u16(entry.zip64 ? 45 : 20),
+        u16(flags),
+        u16(method),
+        u16(DOS_TIME),
+        u16(DOS_DATE),
+        u32(entry.descriptor ? 0 : crc),
+        u32(entry.descriptor ? 0 : big(packed.length)),
+        u32(entry.descriptor ? 0 : big(data.length)),
+        u16(name.length),
+        u16(localExtra.length),
+        name,
+        localExtra,
+      ]),
     );
     push(packed);
     if (entry.descriptor) push(Buffer.concat([u32(0x08074b50), u32(crc), u32(packed.length), u32(data.length)]));
@@ -76,11 +88,26 @@ function buildZip(entries, { comment = '', zip64Tail = false } = {}) {
       : Buffer.alloc(0);
     central.push(
       Buffer.concat([
-        u32(0x02014b50), u16(entry.zip64 ? 45 : 20), u16(entry.zip64 ? 45 : 20), u16(flags | (entry.encrypted ? 1 : 0)), u16(method),
-        u16(DOS_TIME), u16(DOS_DATE), u32(crc), u32(big(packed.length)), u32(big(data.length)),
-        u16(name.length), u16(centralExtra.length), u16(0), u16(0), u16(0), u32(entry.name.endsWith('/') ? 0x10 : 0),
-        u32(entry.zip64 ? 0xffffffff : start), name, centralExtra
-      ])
+        u32(0x02014b50),
+        u16(entry.zip64 ? 45 : 20),
+        u16(entry.zip64 ? 45 : 20),
+        u16(flags | (entry.encrypted ? 1 : 0)),
+        u16(method),
+        u16(DOS_TIME),
+        u16(DOS_DATE),
+        u32(crc),
+        u32(big(packed.length)),
+        u32(big(data.length)),
+        u16(name.length),
+        u16(centralExtra.length),
+        u16(0),
+        u16(0),
+        u16(0),
+        u32(entry.name.endsWith('/') ? 0x10 : 0),
+        u32(entry.zip64 ? 0xffffffff : start),
+        name,
+        centralExtra,
+      ]),
     );
   }
   const centralStart = offset;
@@ -88,15 +115,35 @@ function buildZip(entries, { comment = '', zip64Tail = false } = {}) {
   const centralSize = offset - centralStart;
   if (zip64Tail) {
     const end64 = offset;
-    push(Buffer.concat([u32(0x06064b50), u64(44), u16(45), u16(45), u32(0), u32(0), u64(entries.length), u64(entries.length), u64(centralSize), u64(centralStart)]));
+    push(
+      Buffer.concat([
+        u32(0x06064b50),
+        u64(44),
+        u16(45),
+        u16(45),
+        u32(0),
+        u32(0),
+        u64(entries.length),
+        u64(entries.length),
+        u64(centralSize),
+        u64(centralStart),
+      ]),
+    );
     push(Buffer.concat([u32(0x07064b50), u32(0), u64(end64), u32(1)]));
   }
   const note = Buffer.from(comment);
   push(
     Buffer.concat([
-      u32(0x06054b50), u16(0), u16(0), u16(zip64Tail ? 0xffff : entries.length), u16(zip64Tail ? 0xffff : entries.length),
-      u32(zip64Tail ? 0xffffffff : centralSize), u32(zip64Tail ? 0xffffffff : centralStart), u16(note.length), note
-    ])
+      u32(0x06054b50),
+      u16(0),
+      u16(0),
+      u16(zip64Tail ? 0xffff : entries.length),
+      u16(zip64Tail ? 0xffff : entries.length),
+      u32(zip64Tail ? 0xffffffff : centralSize),
+      u32(zip64Tail ? 0xffffffff : centralStart),
+      u16(note.length),
+      note,
+    ]),
   );
   return Buffer.concat(chunks);
 }
@@ -108,7 +155,7 @@ const album = (method) => [
   { name: 'Album/cover.jpg', data: TEXT, method },
   { name: 'Album/notes.txt', data: TEXT, method },
   { name: '__MACOSX/Album/._01 - Midnight Drive.mp3', data: Buffer.alloc(120), method },
-  { name: 'Album/._02 - Salt Air.flac', data: Buffer.alloc(120), method }
+  { name: 'Album/._02 - Salt Air.flac', data: Buffer.alloc(120), method },
 ];
 
 const plainStored = buildZip(album(0));
@@ -133,9 +180,9 @@ const fixtures = {
   'zip64.zip': buildZip(
     [
       { name: 'a/one.mp3', data: AUDIO, method: 8, zip64: true },
-      { name: 'a/two.flac', data: FLAC, method: 8, zip64: true }
+      { name: 'a/two.flac', data: FLAC, method: 8, zip64: true },
     ],
-    { zip64Tail: true }
+    { zip64Tail: true },
   ),
   'unicode.zip': buildZip([{ name: 'Música/Canción ñandú ☃.mp3', data: AUDIO, method: 8 }]),
   'comment.zip': buildZip([{ name: 'song.mp3', data: AUDIO, method: 8 }], { comment: 'x'.repeat(4000) }),
@@ -143,7 +190,7 @@ const fixtures = {
   'streamed.zip': buildZip([{ name: 'song.mp3', data: AUDIO, method: 8, descriptor: true }]),
   'corrupt.zip': corrupt(),
   'encrypted.zip': encrypted(),
-  'not-a-zip.zip': Buffer.from('this is not a zip file at all'.repeat(10))
+  'not-a-zip.zip': Buffer.from('this is not a zip file at all'.repeat(10)),
 };
 for (const [name, bytes] of Object.entries(fixtures)) writeFileSync(`${OUT}/${name}`, bytes);
 console.log('wrote', readdirSync(OUT).length, 'fixtures to', OUT);

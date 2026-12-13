@@ -1,13 +1,7 @@
 const routes = new Map([
-  [
-    '/up/adi/api/lyrics',
-    { url: 'https://lyrics.adi.rest/api/lyrics', lyrics: true },
-  ],
+  ['/up/adi/api/lyrics', { url: 'https://lyrics.adi.rest/api/lyrics', lyrics: true }],
   ['/up/lrclib/api/get', { url: 'https://lrclib.net/api/get', lyrics: true }],
-  [
-    '/up/lrcmux/compat/kpoe/v2/lyrics/get',
-    { url: 'https://api.lrcmux.dev/compat/kpoe/v2/lyrics/get', lyrics: true },
-  ],
+  ['/up/lrcmux/compat/kpoe/v2/lyrics/get', { url: 'https://api.lrcmux.dev/compat/kpoe/v2/lyrics/get', lyrics: true }],
   ['/up/itunes/search', { url: 'https://itunes.apple.com/search' }],
   [
     '/up/audius/v1/tracks/search',
@@ -108,11 +102,7 @@ async function fetchUpstream(url, route, body) {
     if (!data) return { status: 502 };
 
     // Upstream documents arrive on the app's origin. Never serve them as active content.
-    const mime = upstream.headers
-      .get('content-type')
-      ?.split(';', 1)[0]
-      .trim()
-      .toLowerCase();
+    const mime = upstream.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
     const type =
       mime === 'application/json' || mime?.endsWith('+json')
         ? 'application/json; charset=utf-8'
@@ -128,8 +118,7 @@ function outgoing(result, head) {
     'X-Content-Type-Options': 'nosniff',
     'Cache-Control': 'no-store',
   });
-  if (result.status === 200)
-    headers.set('Cache-Control', 'public, max-age=600');
+  if (result.status === 200) headers.set('Cache-Control', 'public, max-age=600');
   if (result.type) headers.set('Content-Type', result.type);
   if (result.body && ![204, 205, 304].includes(result.status)) {
     headers.set('Content-Length', String(result.body.byteLength));
@@ -147,9 +136,7 @@ export async function proxyUpstream(request) {
   if (!route) return null;
 
   const head = request.method === 'HEAD';
-  if (
-    route.post ? request.method !== 'POST' : request.method !== 'GET' && !head
-  ) {
+  if (route.post ? request.method !== 'POST' : request.method !== 'GET' && !head) {
     return new Response('Forbidden', { status: 403 });
   }
 
@@ -177,12 +164,10 @@ export async function proxyUpstream(request) {
 
   let job = pending.get(key);
   if (!job) {
-    if (pending.size >= 64)
-      return new Response('Upstream service busy', { status: 503 });
+    if (pending.size >= 64) return new Response('Upstream service busy', { status: 503 });
     job = fetchUpstream(target, route, body)
       .then(async (result) => {
-        if (!route.fallback || (result.status !== 429 && result.status < 500))
-          return result;
+        if (!route.fallback || (result.status !== 429 && result.status < 500)) return result;
         const alternate = new URL(route.fallback);
         alternate.search = target.search;
         const fallback = await fetchUpstream(alternate, route, body);
@@ -190,19 +175,9 @@ export async function proxyUpstream(request) {
       })
       .then((result) => {
         if (result.status === 200 || result.status === 404) {
-          const ttl =
-            result.status === 200
-              ? route.lyrics
-                ? 360
-                : 30
-              : route.lyrics
-                ? 5
-                : 1;
+          const ttl = result.status === 200 ? (route.lyrics ? 360 : 30) : route.lyrics ? 5 : 1;
           remember(key, result, ttl * minute);
-        } else if (
-          [500, 502, 503, 504].includes(result.status) &&
-          cached?.staleUntil > Date.now()
-        ) {
+        } else if ([500, 502, 503, 504].includes(result.status) && cached?.staleUntil > Date.now()) {
           return cached.result;
         }
         return result;

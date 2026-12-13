@@ -5,14 +5,17 @@ const reveal = (section) => {
 };
 
 if ('IntersectionObserver' in window) {
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        reveal(entry.target);
-        observer.unobserve(entry.target);
-      }
-    });
-  }, { rootMargin: '-10%' });
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          reveal(entry.target);
+          observer.unobserve(entry.target);
+        }
+      });
+    },
+    { rootMargin: '-10%' },
+  );
   sections.forEach((section) => observer.observe(section));
 } else {
   sections.forEach(reveal);

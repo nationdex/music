@@ -7,11 +7,11 @@ const ROUTES = [
     re: /^\/library\/(albums|artists|playlists)(?:\/([^/]+))?\/?$/,
     name: (m) => m[1],
     id: (m) => m[2] && decodeURIComponent(m[2]),
-    fragment: 'collection'
+    fragment: 'collection',
   },
   { re: /^\/discovery\/?$/, name: () => 'discovery', fragment: 'discovery' },
   { re: /^\/settings\/?$/, name: () => 'settings', fragment: 'settings' },
-  { re: /^\/player\/?$/, name: () => 'player', fragment: 'player' }
+  { re: /^\/player\/?$/, name: () => 'player', fragment: 'player' },
 ];
 
 export function resolveRoute(path) {

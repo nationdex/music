@@ -20,7 +20,7 @@ export function observable(state, changed) {
         const removed = Reflect.deleteProperty(target, property);
         if (removed) changed(key ?? property);
         return removed;
-      }
+      },
     });
     proxies.set(value, proxy);
     proxies.set(proxy, proxy);

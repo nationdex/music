@@ -8,9 +8,7 @@ const clients = new Map();
 function rateLimited(address) {
   const now = Date.now();
   const previous = clients.get(address);
-  const tokens = previous
-    ? Math.min(40, previous.tokens + (now - previous.time) / 100)
-    : 40;
+  const tokens = previous ? Math.min(40, previous.tokens + (now - previous.time) / 100) : 40;
   if (tokens < 1) return true;
   clients.delete(address);
   clients.set(address, { tokens: tokens - 1, time: now });
@@ -24,9 +22,7 @@ function rateLimited(address) {
 function clientAddress(request, server) {
   const socket = server?.requestIP(request)?.address;
   if (process.env.ADI_TRUST_PROXY === '1') {
-    const first = (request.headers.get('x-forwarded-for') || '')
-      .split(',')[0]
-      .trim();
+    const first = (request.headers.get('x-forwarded-for') || '').split(',')[0].trim();
     if (isIP(first)) return first;
   }
   return socket;
@@ -36,14 +32,9 @@ export async function handleRequest(request, server) {
   const path = new URL(request.url).pathname;
   if (path.startsWith('/up/')) {
     const address = clientAddress(request, server);
-    if (address && rateLimited(address))
-      return new Response('Too many requests', { status: 429 });
-    const match = /^\/up\/audius\/v1\/tracks\/([A-Za-z0-9]+)\/stream$/.exec(
-      path,
-    );
-    const response = match
-      ? await streamAudius(request, match[1])
-      : await proxyUpstream(request);
+    if (address && rateLimited(address)) return new Response('Too many requests', { status: 429 });
+    const match = /^\/up\/audius\/v1\/tracks\/([A-Za-z0-9]+)\/stream$/.exec(path);
+    const response = match ? await streamAudius(request, match[1]) : await proxyUpstream(request);
     if (!response) return new Response('Not found', { status: 404 });
     const headers = new Headers(response.headers);
     headers.set('X-Content-Type-Options', 'nosniff');

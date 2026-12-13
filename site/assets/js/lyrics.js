@@ -13,7 +13,7 @@ function normalizeLyrics(best, source) {
     format: best.format || null,
     syncLevel: best.syncLevel || null,
     provider: best.provider || null,
-    source
+    source,
   };
   if (!rec.plainLyrics && !rec.syncedLyrics && !rec.ttml && !rec.syncLyrics && !rec.lyricsfile) return null;
   return rec;
@@ -42,9 +42,9 @@ async function fetchLrclibLyrics(o) {
       syncedLyrics: d.syncedLyrics,
       format: d.syncedLyrics ? 'lrc' : 'plain',
       syncLevel: d.syncedLyrics ? 'line' : 'plain',
-      provider: 'lrclib'
+      provider: 'lrclib',
     },
-    'lrclib-direct'
+    'lrclib-direct',
   );
 }
 
@@ -54,7 +54,7 @@ async function fetchLrcmuxLyrics(o) {
   if (!d) return null;
   return normalizeLyrics(
     d.data && typeof d.data === 'object' ? d.data : d.best && typeof d.best === 'object' ? d.best : d,
-    'lrcmux-direct'
+    'lrcmux-direct',
   );
 }
 
@@ -67,7 +67,12 @@ export async function resolveLyrics(o) {
   if (['adi', 'lrclib', 'lrcmux'].includes(w)) steps = [w];
   else if (ADI_PROVIDERS.includes(w)) steps = ['adi'];
   for (const step of steps) {
-    const rec = step === 'adi' ? await fetchAdiLyrics({ ...o, provider: w }) : step === 'lrclib' ? await fetchLrclibLyrics(o) : await fetchLrcmuxLyrics(o);
+    const rec =
+      step === 'adi'
+        ? await fetchAdiLyrics({ ...o, provider: w })
+        : step === 'lrclib'
+          ? await fetchLrclibLyrics(o)
+          : await fetchLrcmuxLyrics(o);
     if (rec) return rec;
   }
   return null;
@@ -129,7 +134,7 @@ const TTML_ENTITIES = {
   '&apos;': "'",
   '&#39;': "'",
   '&#34;': '"',
-  '&nbsp;': ' '
+  '&nbsp;': ' ',
 };
 
 function decodeTTMLText(raw) {

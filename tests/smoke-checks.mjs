@@ -36,7 +36,9 @@ if (command === 'jsonld') {
   const queue = ['app.js'];
   while (queue.length) {
     const file = queue.shift();
-    for (const [, name] of readFileSync(`${root}/site/assets/js/${file}`, 'utf8').matchAll(/from '\.\/([a-z-]+\.js)'/g)) {
+    for (const [, name] of readFileSync(`${root}/site/assets/js/${file}`, 'utf8').matchAll(
+      /from '\.\/([a-z-]+\.js)'/g,
+    )) {
       if (name !== 'app.js' && !seen.has(name)) {
         seen.add(name);
         queue.push(name);
@@ -44,7 +46,9 @@ if (command === 'jsonld') {
     }
   }
   const html = await (await fetch(base + '/library/tracks', { signal: AbortSignal.timeout(20000) })).text();
-  const preloaded = new Set([...html.matchAll(/rel="modulepreload" href="\/assets\/js\/([a-z-]+\.js)(?:\?v=[^"]*)?"/g)].map((m) => m[1]));
+  const preloaded = new Set(
+    [...html.matchAll(/rel="modulepreload" href="\/assets\/js\/([a-z-]+\.js)(?:\?v=[^"]*)?"/g)].map((m) => m[1]),
+  );
   const missing = [...seen].filter((name) => !preloaded.has(name));
   if (missing.length) fail('not preloaded: ' + missing.join(', '));
 } else {

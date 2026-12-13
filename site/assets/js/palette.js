@@ -30,7 +30,7 @@ export const DEFAULT_TOKENS = {
   outlineVariant: ['#dfbfbb', '#58413e'],
   inverseSurface: ['#3d2c2a', '#f9dcd8'],
   inverseOnSurface: ['#ffedea', '#271816'],
-  inversePrimary: ['#ffb4aa', '#c0000c']
+  inversePrimary: ['#ffb4aa', '#c0000c'],
 };
 export const DEFAULT_SEED_HUE = 6; // hue of the built-in dark primary (#ffb4aa)
 

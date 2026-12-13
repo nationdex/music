@@ -19,7 +19,7 @@ import {
   logFreqs,
   matchPreset,
   normalizeEq,
-  responseDb
+  responseDb,
 } from './equalizer.js';
 import { idbAll, idbClear, idbDelete, idbGet, idbPut } from './db.js';
 import { parseLRC, parseTTML, resolveLyrics } from './lyrics.js';
@@ -55,7 +55,7 @@ const persisted = {
   shuffle: false,
   repeat: 'off',
   eq: defaultEq(),
-  settings: { ...DEFAULT_SETTINGS }
+  settings: { ...DEFAULT_SETTINGS },
 };
 
 function saved(key) {
@@ -114,7 +114,7 @@ function createApp() {
       { path: '/library/artists', name: 'artists', icon: 'person', label: 'Artists' },
       { path: '/library/playlists', name: 'playlists', icon: 'playlist', label: 'Playlists' },
       { path: '/discovery', name: 'discovery', icon: 'compass', label: 'Discovery' },
-      { path: '/settings', name: 'settings', icon: 'settings', label: 'Settings' }
+      { path: '/settings', name: 'settings', icon: 'settings', label: 'Settings' },
     ],
 
     // ---- library
@@ -191,12 +191,14 @@ function createApp() {
         new ResizeObserver(() => {
           document.documentElement.style.setProperty(
             '--bottom-overlay-height',
-            (this.route.name === 'player' ? 0 : overlay.offsetHeight) + 'px'
+            (this.route.name === 'player' ? 0 : overlay.offsetHeight) + 'px',
           );
         }).observe(overlay);
       }
 
-      window.addEventListener('popstate', () => this.go(location.pathname + location.search, { replace: true, fromPop: true }));
+      window.addEventListener('popstate', () =>
+        this.go(location.pathname + location.search, { replace: true, fromPop: true }),
+      );
 
       this.setupEqualizer();
       this.setupMediaSession();
@@ -225,7 +227,7 @@ function createApp() {
       let pending = fragments.get(name);
       if (!pending) {
         pending = fetch('/components/' + name, { signal: AbortSignal.timeout(10000) })
-          .then((response) => response.ok ? response.text() : null)
+          .then((response) => (response.ok ? response.text() : null))
           .catch(() => null)
           .then((result) => {
             if (!result) fragments.delete(name);
@@ -235,21 +237,25 @@ function createApp() {
       }
       const playerView = name === 'settings' || name === 'player';
       const controller = (playerView ? import('./player-views.js') : import('./library-views.js'))
-        .then((module) => playerView ? module.mountPlayerView : module.mountLibraryView)
+        .then((module) => (playerView ? module.mountPlayerView : module.mountLibraryView))
         .catch((error) => {
           console.error('Page controller failed to load', error);
           return null;
         });
       const [html, mount] = await Promise.all([
-        pending, controller, name !== 'discovery' && name !== 'settings' ? libraryReady : undefined
+        pending,
+        controller,
+        name !== 'discovery' && name !== 'settings' ? libraryReady : undefined,
       ]);
       if (version !== navigation) return;
 
       routeAnimation?.cancel();
       activeView?.destroy?.();
       activeView = null;
-      host.innerHTML = html && mount ? html :
-        '<p class="m-auto p-8 text-error" role="alert">Could not load this page. Check your connection and reload.</p>';
+      host.innerHTML =
+        html && mount
+          ? html
+          : '<p class="m-auto p-8 text-error" role="alert">Could not load this page. Check your connection and reload.</p>';
       if (html && mount) {
         activeView = mount(host, this, name, createDiscovery);
         activeView.update();
@@ -261,8 +267,11 @@ function createApp() {
         if (!document.documentElement.classList.contains('reduce-motion') && host.animate) {
           const offset = name === 'player' ? 16 : 6;
           routeAnimation = host.animate(
-            [{ opacity: 0.65, transform: 'translateY(' + offset + 'px)' }, { opacity: 1, transform: 'none' }],
-            { duration: 200, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
+            [
+              { opacity: 0.65, transform: 'translateY(' + offset + 'px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            { duration: 200, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
           );
         }
       }
@@ -279,7 +288,7 @@ function createApp() {
       this.closeMenu();
       document.documentElement.style.setProperty(
         '--bottom-overlay-height',
-        next.name === 'player' ? '0px' : (this.$refs.overlay ? this.$refs.overlay.offsetHeight : 0) + 'px'
+        next.name === 'player' ? '0px' : (this.$refs.overlay ? this.$refs.overlay.offsetHeight : 0) + 'px',
       );
       if (changed) {
         await this.loadFragment(next.fragment, { animate: true });
@@ -340,7 +349,7 @@ function createApp() {
             duration: t.duration || 0,
             source: t.source || 'remote',
             videoId: t.videoId || null,
-            url: t.url || null
+            url: t.url || null,
           });
           added++;
         }
@@ -366,10 +375,15 @@ function createApp() {
 
     saveLists() {
       try {
-        localStorage.setItem('adimusic:lists', JSON.stringify({ favorites: this.favoriteIds, custom: this.customPlaylists }));
+        localStorage.setItem(
+          'adimusic:lists',
+          JSON.stringify({ favorites: this.favoriteIds, custom: this.customPlaylists }),
+        );
         localStorage.setItem(
           'adimusic:history',
-          JSON.stringify(this.history.slice(0, 100).map((t) => ({ id: t.id, snapshot: t.stored === false ? t : undefined })))
+          JSON.stringify(
+            this.history.slice(0, 100).map((t) => ({ id: t.id, snapshot: t.stored === false ? t : undefined })),
+          ),
         );
       } catch (e) {
         console.warn('Failed to save lists:', e);
@@ -390,7 +404,8 @@ function createApp() {
               jobs.push({
                 key: f.name + '!' + entry.name + ':' + entry.size + ':' + f.lastModified,
                 name,
-                load: async () => new File([await zip.read(entry)], name, { type: mimeFor(name), lastModified: entry.mtime.getTime() })
+                load: async () =>
+                  new File([await zip.read(entry)], name, { type: mimeFor(name), lastModified: entry.mtime.getTime() }),
               });
             }
           } catch (e) {
@@ -442,10 +457,13 @@ function createApp() {
           duration,
           source: 'local',
           stored: true,
-          addedAt: Date.now() + i
+          addedAt: Date.now() + i,
         };
         try {
-          await idbPut('files', { id: track.id, blob: f.type === audioMime(f) ? f : new Blob([f], { type: audioMime(f) }) });
+          await idbPut('files', {
+            id: track.id,
+            blob: f.type === audioMime(f) ? f : new Blob([f], { type: audioMime(f) }),
+          });
           await this.persistTrack(track, { artworkBlob: artwork });
         } catch (e) {
           console.warn('Could not store file:', e);
@@ -481,7 +499,7 @@ function createApp() {
         videoId: item.videoId || null,
         url: item.url || null,
         stored: false,
-        addedAt: Date.now()
+        addedAt: Date.now(),
       };
       this.tracks.push(track);
       this.persistTrack(track);
@@ -565,7 +583,14 @@ function createApp() {
         const key = t.album + '\u0000' + (t.albumArtist || t.artist);
         let a = map.get(key);
         if (!a) {
-          a = { id: slugId(key), name: t.album, artist: t.albumArtist || t.artist, year: t.year, artwork: null, tracks: [] };
+          a = {
+            id: slugId(key),
+            name: t.album,
+            artist: t.albumArtist || t.artist,
+            year: t.year,
+            artwork: null,
+            tracks: [],
+          };
           map.set(key, a);
         }
         a.tracks.push(t);
@@ -608,10 +633,13 @@ function createApp() {
           name,
           tracks: list,
           artwork: (list.find((t) => t.artwork) || {}).artwork || null,
-          meta: list.length + (list.length === 1 ? ' track' : ' tracks')
+          meta: list.length + (list.length === 1 ? ' track' : ' tracks'),
         };
       };
-      return [mk('favorites', 'Favorites', this.favoriteIds), ...this.customPlaylists.map((p) => mk(p.id, p.name, p.trackIds))];
+      return [
+        mk('favorites', 'Favorites', this.favoriteIds),
+        ...this.customPlaylists.map((p) => mk(p.id, p.name, p.trackIds)),
+      ];
     },
 
     matchesSearch(text) {
@@ -640,7 +668,7 @@ function createApp() {
             artist: a.artist,
             artwork: a.artwork,
             tracks: a.tracks,
-            meta: (a.year ? a.year + ' • ' : '') + a.tracks.length + (a.tracks.length === 1 ? ' track' : ' tracks')
+            meta: (a.year ? a.year + ' • ' : '') + a.tracks.length + (a.tracks.length === 1 ? ' track' : ' tracks'),
           }
         );
       }
@@ -658,7 +686,7 @@ function createApp() {
               (a.albums.size === 1 ? ' album' : ' albums') +
               ' • ' +
               a.tracks.length +
-              (a.tracks.length === 1 ? ' track' : ' tracks')
+              (a.tracks.length === 1 ? ' track' : ' tracks'),
           }
         );
       }
@@ -788,7 +816,7 @@ function createApp() {
         this.queue = this.queueOrig.length ? this.queueOrig.slice() : this.queue;
         this.queuePos = Math.max(
           0,
-          this.queue.findIndex((t) => t.id === (cur && cur.id))
+          this.queue.findIndex((t) => t.id === (cur && cur.id)),
         );
       }
     },
@@ -837,7 +865,7 @@ function createApp() {
             if (e && e.name === 'AbortError') return; // superseded by a newer load
             console.warn('Play interrupted:', e);
             if (this.currentTrack === track) this.isPlaying = false;
-          }
+          },
         );
       }
       this.fetchLyrics();
@@ -852,7 +880,7 @@ function createApp() {
         (t) =>
           t.id === id ||
           (item.videoId && t.videoId === item.videoId) ||
-          (t.stored === false && t.name === item.name && t.artist === item.artist)
+          (t.stored === false && t.name === item.name && t.artist === item.artist),
       );
       if (saved) return saved;
       return {
@@ -867,7 +895,7 @@ function createApp() {
         source: item.source || 'remote',
         videoId: item.videoId || null,
         url: item.previewUrl || null,
-        stored: false
+        stored: false,
       };
     },
 
@@ -916,7 +944,7 @@ function createApp() {
             if (e && e.name === 'AbortError') return;
             console.warn(e);
             this.isPlaying = false;
-          }
+          },
         );
       }
     },
@@ -1110,9 +1138,7 @@ function createApp() {
         this.nextTrack();
         return;
       }
-      this.snackbar(
-        'No playable version found (YouTube error ' + code + ').'
-      );
+      this.snackbar('No playable version found (YouTube error ' + code + ').');
     },
 
     /** Switches [track] to the next candidate upload. Returns false when there is none left. */
@@ -1173,8 +1199,8 @@ function createApp() {
           buildPresence(s.discordClientId.trim(), this.currentTrack, {
             playing: this.isPlaying,
             position: this.currentTime,
-            duration: this.duration || this.currentTrack.duration
-          })
+            duration: this.duration || this.currentTrack.duration,
+          }),
         );
       }, 1200);
     },
@@ -1184,7 +1210,7 @@ function createApp() {
         connected: 'Discord is connected.',
         'no-bridge': 'The bridge is not running. Start tools/discord-rpc/adi-discord-rpc.mjs on this computer.',
         'no-discord': 'The bridge is running, but Discord is not. Open the Discord desktop app.',
-        error: 'Discord refused the update. Check the application id.'
+        error: 'Discord refused the update. Check the application id.',
       };
       this.snackbar(messages[status] || 'Discord presence is off.');
       this.syncPresence();
@@ -1229,7 +1255,9 @@ function createApp() {
       ms.setActionHandler('nexttrack', () => this.nextTrack());
       ms.setActionHandler('stop', () => this.isPlaying && this.togglePlay());
       ms.setActionHandler('seekbackward', (d) => this.seekTo(Math.max(0, this.currentTime - (d.seekOffset || 10))));
-      ms.setActionHandler('seekforward', (d) => this.seekTo(Math.min(this.duration || 0, this.currentTime + (d.seekOffset || 10))));
+      ms.setActionHandler('seekforward', (d) =>
+        this.seekTo(Math.min(this.duration || 0, this.currentTime + (d.seekOffset || 10))),
+      );
       try {
         ms.setActionHandler('seekto', (d) => this.seekTo(d.seekTime));
       } catch {}
@@ -1244,7 +1272,7 @@ function createApp() {
         navigator.mediaSession.setPositionState({
           duration: this.duration,
           playbackRate: this.audioEl && !this.ytMode ? this.audioEl.playbackRate || 1 : 1,
-          position: Math.min(this.currentTime || 0, this.duration)
+          position: Math.min(this.currentTime || 0, this.duration),
         });
       } catch {}
     },
@@ -1255,7 +1283,7 @@ function createApp() {
         title: t.name,
         artist: t.artist,
         album: t.album || '',
-        artwork: t.artwork ? [{ src: t.artwork }] : []
+        artwork: t.artwork ? [{ src: t.artwork }] : [],
       });
     },
 
@@ -1264,10 +1292,16 @@ function createApp() {
       this.eq = normalizeEq(JSON.parse(JSON.stringify(this.eq)));
       if (eqIsActive(this.eq)) this.eqSync();
       // The spectrum only animates while the dialog is open and the user has not asked for less motion.
-      this.$watch('dialog.type', (type) => (type === 'equalizer' ? this.$nextTick(() => this.startSpectrum()) : this.stopSpectrum()));
+      this.$watch('dialog.type', (type) =>
+        type === 'equalizer' ? this.$nextTick(() => this.startSpectrum()) : this.stopSpectrum(),
+      );
       this.$watch('isPlaying', () => this.dialog.type === 'equalizer' && this.startSpectrum());
-      this.$watch('currentTrack', () => { if (this.ayaEnabled) this.eqSync(); });
-      this.$watch('ytMode', () => { if (this.dialog.type === 'equalizer') this.startSpectrum(); });
+      this.$watch('currentTrack', () => {
+        if (this.ayaEnabled) this.eqSync();
+      });
+      this.$watch('ytMode', () => {
+        if (this.dialog.type === 'equalizer') this.startSpectrum();
+      });
     },
 
     // Applies this.eq to the audio. The graph is only built once the equalizer actually does something.
@@ -1277,7 +1311,12 @@ function createApp() {
     },
     get eqPlaybackState() {
       return this.ayaEnabled
-        ? { ...this.eq, preset: this.ayaProfile, gains: EQ_PRESETS[this.ayaProfile].map((gain) => gain * 0.5), auto: true }
+        ? {
+            ...this.eq,
+            preset: this.ayaProfile,
+            gains: EQ_PRESETS[this.ayaProfile].map((gain) => gain * 0.5),
+            auto: true,
+          }
         : this.eq;
     },
     toggleAya() {
@@ -1377,7 +1416,9 @@ function createApp() {
       this.stopSpectrum();
       const canvas = document.getElementById('eq-spectrum');
       const ayaCanvas = document.getElementById('aya-spectrum');
-      const reduced = document.documentElement.classList.contains('reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const reduced =
+        document.documentElement.classList.contains('reduce-motion') ||
+        matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (!canvas || reduced || !equalizer || !equalizer.connected || !this.isPlaying || this.ytMode) return;
       const g = canvas.getContext('2d');
       const bins = new Uint8Array(equalizer.binCount);
@@ -1467,7 +1508,7 @@ function createApp() {
         album: track.album || '',
         duration: dur,
         prefer: this.settings.lyricsPrefer || 'word',
-        provider: this.settings.lyricsProvider || 'auto'
+        provider: this.settings.lyricsProvider || 'auto',
       });
       if (this.currentTrack !== track) return;
       if (record) this.applyLyrics(record);
@@ -1500,11 +1541,17 @@ function createApp() {
         const light = rotateHex(pair[0], delta),
           darkValue = rotateHex(pair[1], delta);
         // Safari before 17.5 has no light-dark(): hand it the side that is active.
-        root.style.setProperty(prop, LIGHT_DARK ? 'light-dark(' + light + ', ' + darkValue + ')' : dark ? darkValue : light);
+        root.style.setProperty(
+          prop,
+          LIGHT_DARK ? 'light-dark(' + light + ', ' + darkValue + ')' : dark ? darkValue : light,
+        );
       }
       const meta = document.querySelectorAll('meta[name="theme-color"]');
       meta.forEach((m) =>
-        m.setAttribute('content', getComputedStyle(root).getPropertyValue('--color-surface').trim() || (dark ? '#271816' : '#fff8f7'))
+        m.setAttribute(
+          'content',
+          getComputedStyle(root).getPropertyValue('--color-surface').trim() || (dark ? '#271816' : '#fff8f7'),
+        ),
       );
     },
 
@@ -1570,8 +1617,8 @@ function createApp() {
             duration: t.duration,
             source: t.source,
             videoId: t.videoId,
-            url: t.url
-          }))
+            url: t.url,
+          })),
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -1645,9 +1692,9 @@ function createApp() {
               title: 'Remove from library?',
               body: '“' + track.name + '” will be removed from this browser.',
               confirmLabel: 'Remove',
-              onConfirm: () => this.removeTrack(track)
-            })
-        }
+              onConfirm: () => this.removeTrack(track),
+            }),
+        },
       ]);
     },
 
@@ -1657,7 +1704,7 @@ function createApp() {
         ['artist', 'Artist'],
         ['album', 'Album'],
         ['duration', 'Duration'],
-        ['addedAt', 'Date added']
+        ['addedAt', 'Date added'],
       ];
       this.openMenu(
         e,
@@ -1666,8 +1713,8 @@ function createApp() {
           label,
           run: () => {
             this.sortKey = k;
-          }
-        }))
+          },
+        })),
       );
     },
 
@@ -1683,10 +1730,10 @@ function createApp() {
             i.accept = AUDIO_ACCEPT;
             i.onchange = () => this.importFiles(i.files);
             i.click();
-          }
+          },
         },
         { icon: 'compass', label: 'Discover music', run: () => this.go('/discovery') },
-        { icon: 'settings', label: 'Settings', run: () => this.go('/settings') }
+        { icon: 'settings', label: 'Settings', run: () => this.go('/settings') },
       ]);
     },
 
@@ -1700,9 +1747,9 @@ function createApp() {
             d.tracks
               .slice()
               .reverse()
-              .forEach((t) => this.playNext(t))
+              .forEach((t) => this.playNext(t)),
         },
-        { icon: 'playlist', label: 'Add to queue', run: () => d.tracks.forEach((t) => this.addToQueue(t)) }
+        { icon: 'playlist', label: 'Add to queue', run: () => d.tracks.forEach((t) => this.addToQueue(t)) },
       ];
       if (d.playlist && d.id !== 'favorites')
         items.push({
@@ -1713,8 +1760,8 @@ function createApp() {
               title: 'Delete playlist?',
               body: '“' + d.name + '” will be deleted. Your tracks stay in the library.',
               confirmLabel: 'Delete',
-              onConfirm: () => this.deletePlaylist(d.id)
-            })
+              onConfirm: () => this.deletePlaylist(d.id),
+            }),
         });
       this.openMenu(e, items);
     },
@@ -1724,7 +1771,7 @@ function createApp() {
         {
           icon: 'settings',
           label: 'Settings',
-          run: () => this.go('/settings')
+          run: () => this.go('/settings'),
         },
         {
           icon: 'cached',
@@ -1733,8 +1780,8 @@ function createApp() {
             this.settings.discoverySource = this.settings.discoverySource === 'youtube' ? 'itunes' : 'youtube';
             this.persistSettings();
             this.snackbar('Discovery source changed. Search again.');
-          }
-        }
+          },
+        },
       ]);
     },
 
@@ -1763,7 +1810,8 @@ function createApp() {
       const open = this.dialog.type === type;
       if (open && !el.open) {
         el.showModal();
-        if (type === 'newPlaylist') this.$nextTick(() => this.$refs.newPlaylistName && this.$refs.newPlaylistName.focus());
+        if (type === 'newPlaylist')
+          this.$nextTick(() => this.$refs.newPlaylistName && this.$refs.newPlaylistName.focus());
       } else if (!open && el.open) el.close();
     },
     onDialogClose(type) {
@@ -1812,7 +1860,7 @@ function createApp() {
         r = s % 60;
       const pad = (n) => String(n).padStart(2, '0');
       return h ? h + ':' + pad(m) + ':' + pad(r) : pad(m) + ':' + pad(r);
-    }
+    },
   };
   const pending = new Set();
   return observable(state, (key) => {

@@ -197,7 +197,7 @@ export function toActivity(payload) {
     ['largeImage', 'large_image'],
     ['largeText', 'large_text'],
     ['smallImage', 'small_image'],
-    ['smallText', 'small_text']
+    ['smallText', 'small_text'],
   ])
     if (payload[from]) assets[to] = clip(payload[from], 256);
   if (Object.keys(assets).length) activity.assets = assets;
@@ -210,7 +210,9 @@ function isPrivateAddress(host) {
   const family = isIP(host);
   if (family === 4) {
     const [a, b] = host.split('.').map(Number);
-    return a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254);
+    return (
+      a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254)
+    );
   }
   if (family === 6) return host === '::1' || /^f[cd]/i.test(host) || /^fe[89ab]/i.test(host);
   return false;
@@ -317,7 +319,7 @@ export function createBridgeServer(bridge) {
           'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
           'Access-Control-Allow-Headers': 'Content-Type',
           // Chrome's Local Network Access check for pages on another network.
-          'Access-Control-Allow-Private-Network': 'true'
+          'Access-Control-Allow-Private-Network': 'true',
         });
       }
       response.writeHead(code, headers);
@@ -335,7 +337,7 @@ export function createBridgeServer(bridge) {
             Vary: 'Origin',
             'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
             'Access-Control-Allow-Headers': 'Content-Type',
-            'Access-Control-Allow-Private-Network': 'true'
+            'Access-Control-Allow-Private-Network': 'true',
           });
         }
         response.writeHead(204, headers);
@@ -343,7 +345,8 @@ export function createBridgeServer(bridge) {
       }
       if (request.method === 'GET') return path === '/ping' ? reply(200, bridge.status()) : reply(404, { ok: false });
       if (request.method !== 'POST') return reply(405, { ok: false });
-      if (Number(request.headers['content-length'] || 0) > MAX_BODY) return reply(413, { ok: false, error: 'body too large' });
+      if (Number(request.headers['content-length'] || 0) > MAX_BODY)
+        return reply(413, { ok: false, error: 'body too large' });
       const raw = await readBody(request);
       if (!raw) return reply(413, { ok: false, error: 'body too large' });
       if (path === '/clear') {
@@ -375,12 +378,14 @@ export function createBridgeServer(bridge) {
 
 function main() {
   const { values } = parseArgs({
-    options: { port: { type: 'string', default: '6480' }, origin: { type: 'string', multiple: true, default: [] } }
+    options: { port: { type: 'string', default: '6480' }, origin: { type: 'string', multiple: true, default: [] } },
   });
   const bridge = new Bridge({ origins: values.origin });
   const server = createBridgeServer(bridge);
   const port = Number(values.port);
-  server.listen(port, '127.0.0.1', () => console.log(`Adi Music Discord bridge on http://127.0.0.1:${port} (Ctrl+C to stop)`));
+  server.listen(port, '127.0.0.1', () =>
+    console.log(`Adi Music Discord bridge on http://127.0.0.1:${port} (Ctrl+C to stop)`),
+  );
   process.on('SIGINT', async () => {
     await bridge.clear();
     server.close();

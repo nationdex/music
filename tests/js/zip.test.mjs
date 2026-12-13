@@ -17,7 +17,10 @@ for (const name of ['deflate.zip', 'stored.zip']) {
   test(name + ': lists audio only, skips folders, covers, notes and macOS metadata', async () => {
     const z = await ZipReader.open(load(name));
     assert.equal(z.entries.length, 7);
-    assert.deepEqual(z.audioEntries().map((e) => e.name), ['Album/01 - Midnight Drive.mp3', 'Album/02 - Salt Air.flac']);
+    assert.deepEqual(
+      z.audioEntries().map((e) => e.name),
+      ['Album/01 - Midnight Drive.mp3', 'Album/02 - Salt Air.flac'],
+    );
   });
 
   test(name + ': extracts byte-identical files with matching CRC', async () => {
@@ -39,7 +42,10 @@ test('deflate really compresses and stored really does not', async () => {
 
 test('ZIP64 archives (sizes and offsets in the extra field)', async () => {
   const z = await ZipReader.open(load('zip64.zip'));
-  assert.deepEqual(z.entries.map((e) => e.name), ['a/one.mp3', 'a/two.flac']);
+  assert.deepEqual(
+    z.entries.map((e) => e.name),
+    ['a/one.mp3', 'a/two.flac'],
+  );
   assert.ok(await same(await z.read(z.entries[0]), MP3));
   assert.ok(await same(await z.read(z.entries[1]), FLAC));
 });
@@ -70,7 +76,7 @@ test('only the needed slices of the archive are read', async () => {
       if (k === 'slice') return (a, b, c) => (reads.push([a, b]), t.slice(a, b, c));
       const v = Reflect.get(t, k, t);
       return typeof v === 'function' ? v.bind(t) : v;
-    }
+    },
   });
   const z = await ZipReader.open(spy);
   const afterIndex = reads.length;

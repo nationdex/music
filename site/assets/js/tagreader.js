@@ -9,7 +9,8 @@ const ascii = (b, o, n) => {
 };
 const u32be = (b, o) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
 const u32le = (b, o) => ((b[o + 3] << 24) | (b[o + 2] << 16) | (b[o + 1] << 8) | b[o]) >>> 0;
-const synchsafe = (b, o) => ((b[o] & 0x7f) << 21) | ((b[o + 1] & 0x7f) << 14) | ((b[o + 2] & 0x7f) << 7) | (b[o + 3] & 0x7f);
+const synchsafe = (b, o) =>
+  ((b[o] & 0x7f) << 21) | ((b[o + 1] & 0x7f) << 14) | ((b[o + 2] & 0x7f) << 7) | (b[o + 3] & 0x7f);
 
 function decodeText(bytes, enc) {
   const label = ['iso-8859-1', 'utf-16', 'utf-16be', 'utf-8'][enc] || 'utf-8';
@@ -60,7 +61,11 @@ function readID3(buf) {
   while (pos + 10 <= end) {
     const v2 = ver === 2;
     const id = ascii(buf, pos, v2 ? 3 : 4);
-    const size = v2 ? (buf[pos + 3] << 16) | (buf[pos + 4] << 8) | buf[pos + 5] : ver === 4 ? synchsafe(buf, pos + 4) : u32be(buf, pos + 4);
+    const size = v2
+      ? (buf[pos + 3] << 16) | (buf[pos + 4] << 8) | buf[pos + 5]
+      : ver === 4
+        ? synchsafe(buf, pos + 4)
+        : u32be(buf, pos + 4);
     const hdr = v2 ? 6 : 10;
     if (!/^[A-Z0-9]{3,4}$/.test(id) || size <= 0 || pos + hdr + size > buf.length) break;
     const body = buf.subarray(pos + hdr, pos + hdr + size);

@@ -41,7 +41,7 @@ export const blockedVideos = {
   add(id) {
     if (!id || this.has(id)) return;
     writeStore(BLOCKED_KEY, JSON.stringify([...this.list(), id].slice(-BLOCKED_MAX)));
-  }
+  },
 };
 
 /** Innertube rejects very old client versions; build a recent one from the date instead of pinning it. */
@@ -51,7 +51,8 @@ export function innertubeClientVersion(now = new Date()) {
   return '2.' + d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + '.00.00';
 }
 
-const nonMusic = /\b(?:game[\s-]*plays?|walk[\s-]*throughs?|play[\s-]*throughs?|play sessions?|no commentary|let['’]s play|tutorial|how to|reaction|review|podcast|unboxing)\b/i;
+const nonMusic =
+  /\b(?:game[\s-]*plays?|walk[\s-]*throughs?|play[\s-]*throughs?|play sessions?|no commentary|let['’]s play|tutorial|how to|reaction|review|podcast|unboxing)\b/i;
 const ageNotice = /\b(?:age[- ]restricted|18\+|adults only|nsfw)(?=\W|$)/i;
 const explicitNotice = /(?:\[|\()\s*(?:explicit|uncensored|dirty version)\s*(?:\]|\))/i;
 
@@ -70,18 +71,27 @@ function musicResult(title, description = '') {
 export function parseAudiusSearch(data, base = '', content = 'music') {
   return (Array.isArray(data?.data) ? data.data : [])
     .filter((t) => t && t.id && t.is_streamable !== false && !(t.access && t.access.stream === false))
-    .filter((t) => content !== 'music' || (!nonMusic.test(t.title || '') && !/^(?:podcast|audiobook|spoken word|comedy)$/i.test(t.genre || '')))
+    .filter(
+      (t) =>
+        content !== 'music' ||
+        (!nonMusic.test(t.title || '') && !/^(?:podcast|audiobook|spoken word|comedy)$/i.test(t.genre || '')),
+    )
     .map((t) => ({
-      rating: t.is_age_restricted === true || musicResult(t.title) === 'restricted' ? 'restricted'
-        : t.is_explicit === true || musicResult(t.title) === 'explicit' ? 'explicit'
-        : t.is_explicit === false ? 'clean' : 'unknown',
+      rating:
+        t.is_age_restricted === true || musicResult(t.title) === 'restricted'
+          ? 'restricted'
+          : t.is_explicit === true || musicResult(t.title) === 'explicit'
+            ? 'explicit'
+            : t.is_explicit === false
+              ? 'clean'
+              : 'unknown',
       id: AUDIUS_PREFIX + t.id,
       genre: t.genre || '',
       title: t.title || '',
       channel: (t.user && t.user.name) || '',
       artwork: (t.artwork && (t.artwork['480x480'] || t.artwork['1000x1000'] || t.artwork['150x150'])) || undefined,
       duration: Number(t.duration) || 0,
-      stream: base + API.audius + '/v1/tracks/' + encodeURIComponent(t.id) + '/stream'
+      stream: base + API.audius + '/v1/tracks/' + encodeURIComponent(t.id) + '/stream',
     }));
 }
 
@@ -114,14 +124,23 @@ export function parseInnertubeSearch(data, content = 'music') {
       const title = (v.title?.runs || []).map((r) => r.text).join('');
       const channel = v.ownerText?.runs?.[0]?.text || v.longBylineText?.runs?.[0]?.text || '';
       const labels = [...(v.badges || []), ...(v.ownerBadges || [])]
-        .map((b) => b.metadataBadgeRenderer?.label || '').join(' ');
+        .map((b) => b.metadataBadgeRenderer?.label || '')
+        .join(' ');
       // Artist channels rank first; other uploads are kept when the length looks like a song.
-      const artistChannel = / - Topic$|VEVO$/i.test(channel) ||
-        (v.ownerBadges || []).some((badge) =>
-          badge.metadataBadgeRenderer?.style === 'BADGE_STYLE_TYPE_VERIFIED_ARTIST');
+      const artistChannel =
+        / - Topic$|VEVO$/i.test(channel) ||
+        (v.ownerBadges || []).some(
+          (badge) => badge.metadataBadgeRenderer?.style === 'BADGE_STYLE_TYPE_VERIFIED_ARTIST',
+        );
       const seconds = clockSeconds(length);
-      if (content === 'music' && (nonMusic.test(title) || (!artistChannel && (seconds < 60 || seconds > 900)))) continue;
-      const rating = v.isAgeRestricted === true || ageNotice.test(labels) ? 'restricted' : (/\bexplicit\b/i.test(labels) ? 'explicit' : musicResult(title));
+      if (content === 'music' && (nonMusic.test(title) || (!artistChannel && (seconds < 60 || seconds > 900))))
+        continue;
+      const rating =
+        v.isAgeRestricted === true || ageNotice.test(labels)
+          ? 'restricted'
+          : /\bexplicit\b/i.test(labels)
+            ? 'explicit'
+            : musicResult(title);
       const thumbs = v.thumbnail?.thumbnails || [];
       out.push({
         id: v.videoId,
@@ -132,7 +151,7 @@ export function parseInnertubeSearch(data, content = 'music') {
         artwork: 'https://i.ytimg.com/vi/' + v.videoId + '/hqdefault.jpg',
         thumbnail: thumbs.length ? thumbs[thumbs.length - 1].url : undefined,
         duration: seconds,
-        official: artistChannel
+        official: artistChannel,
       });
     }
   }
@@ -146,11 +165,11 @@ async function innertubeSearch(term, _limit, mode, content, useMusicHint = true)
     body: JSON.stringify({
       context: {
         client: { clientName: 'WEB', clientVersion: innertubeClientVersion(), hl: 'en', gl: 'US' },
-        user: { lockedSafetyMode: mode !== 'all' }
+        user: { lockedSafetyMode: mode !== 'all' },
       },
       query: useMusicHint && content === 'music' && !/\bmusic$/i.test(term.trim()) ? term + ' music' : term,
-      params: 'EgIQAQ%3D%3D' // type = video
-    })
+      params: 'EgIQAQ%3D%3D', // type = video
+    }),
   });
   if (!res.ok) throw Object.assign(new Error('Innertube search failed'), { status: res.status });
   const rows = parseInnertubeSearch(await res.json(), content);
@@ -165,7 +184,10 @@ export async function youtubeSearch(term, limit = 24, mode = 'standard', content
     searches.push((...args) => innertubeSearch(...args, false));
   }
   searches.push(audiusSearch);
-  const simplified = term.replace(/\s*[-–—:/]\s*/g, ' ').replace(/\s+/g, ' ').trim();
+  const simplified = term
+    .replace(/\s*[-–—:/]\s*/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (simplified && simplified !== term) {
     searches.push((_term, ...args) => audiusSearch(simplified, ...args));
   }
@@ -173,8 +195,9 @@ export async function youtubeSearch(term, limit = 24, mode = 'standard', content
     try {
       const rows = await search(term, limit, mode, content);
       answered = true;
-      const real = rows.filter((row) => allowedRating(row.rating, mode) &&
-        (row.stream || (!blockedVideos.has(row.id) && row.duration >= 60)));
+      const real = rows.filter(
+        (row) => allowedRating(row.rating, mode) && (row.stream || (!blockedVideos.has(row.id) && row.duration >= 60)),
+      );
       if (!real.length) continue;
       const derivative = (row) => DERIVATIVE_TITLES.some((word) => row.title.toLowerCase().includes(word));
       return [...real.filter((row) => !derivative(row)), ...real.filter(derivative)].slice(0, limit);
@@ -204,11 +227,13 @@ export async function findYouTubeAlternatives(track, exclude = [], mode = 'stand
   const term = [track.artist, track.name].filter(Boolean).join(' ');
   const results = await Promise.allSettled([
     innertubeSearch(term, 15, mode, 'music'),
-    innertubeSearch(term, 15, mode, 'music', false)
+    innertubeSearch(term, 15, mode, 'music', false),
   ]);
-  const rows = [...new Map(results.flatMap((result) =>
-    result.status === 'fulfilled' ? result.value.map((row) => [row.id, row]) : []
-  )).values()].filter((row) => allowedRating(row.rating, mode));
+  const rows = [
+    ...new Map(
+      results.flatMap((result) => (result.status === 'fulfilled' ? result.value.map((row) => [row.id, row]) : [])),
+    ).values(),
+  ].filter((row) => allowedRating(row.rating, mode));
   return rows
     .filter((r) => !r.stream && r.id !== track.videoId && !exclude.includes(r.id))
     .map((r) => {
@@ -218,8 +243,10 @@ export async function findYouTubeAlternatives(track, exclude = [], mode = 'stand
       if (name === wantName) score += 4;
       else if (name && wantName && (name.includes(wantName) || wantName.includes(name))) score += 2;
       if (score === 0) return { ...r, score: 0 }; // a different song, whatever else matches
-      if (wantArtist && (normalize(meta.artist).includes(wantArtist) || normalize(r.channel).includes(wantArtist))) score += 2;
-      if (track.duration > 0 && r.duration > 0 && Math.abs(r.duration - track.duration) / track.duration < 0.12) score += 2;
+      if (wantArtist && (normalize(meta.artist).includes(wantArtist) || normalize(r.channel).includes(wantArtist)))
+        score += 2;
+      if (track.duration > 0 && r.duration > 0 && Math.abs(r.duration - track.duration) / track.duration < 0.12)
+        score += 2;
       return { ...r, score };
     })
     .filter((r) => r.score >= 4)
@@ -228,19 +255,39 @@ export async function findYouTubeAlternatives(track, exclude = [], mode = 'stand
 }
 
 export async function itunesSearch(term, limit = 24, mode = 'standard', content = 'music') {
-  const q = new URLSearchParams({ term, media: 'music', entity: 'song', explicit: mode === 'all' ? 'Yes' : 'No', limit: String(Math.min(limit * 2, 200)) });
+  const q = new URLSearchParams({
+    term,
+    media: 'music',
+    entity: 'song',
+    explicit: mode === 'all' ? 'Yes' : 'No',
+    limit: String(Math.min(limit * 2, 200)),
+  });
   const res = await fetch(API.itunes + '/search?' + q);
   if (!res.ok) throw new Error('Search failed');
-  return ((await res.json()).results || []).filter((row) => {
-    if (row.kind !== 'song' || !row.previewUrl || !row.trackName || (content === 'music' && nonMusic.test(row.trackName))) return false;
-    const trackRating = row.trackExplicitness?.toLowerCase();
-    const signal = musicResult(row.trackName);
-    const rating = signal === 'restricted' ? 'restricted'
-      : trackRating === 'explicit' || signal === 'explicit' ? 'explicit'
-      : ['cleaned', 'notexplicit'].includes(trackRating) ? 'clean'
-      : row.collectionExplicitness?.toLowerCase() === 'explicit' ? 'explicit' : 'unknown';
-    return allowedRating(rating, mode);
-  }).slice(0, limit);
+  return ((await res.json()).results || [])
+    .filter((row) => {
+      if (
+        row.kind !== 'song' ||
+        !row.previewUrl ||
+        !row.trackName ||
+        (content === 'music' && nonMusic.test(row.trackName))
+      )
+        return false;
+      const trackRating = row.trackExplicitness?.toLowerCase();
+      const signal = musicResult(row.trackName);
+      const rating =
+        signal === 'restricted'
+          ? 'restricted'
+          : trackRating === 'explicit' || signal === 'explicit'
+            ? 'explicit'
+            : ['cleaned', 'notexplicit'].includes(trackRating)
+              ? 'clean'
+              : row.collectionExplicitness?.toLowerCase() === 'explicit'
+                ? 'explicit'
+                : 'unknown';
+      return allowedRating(rating, mode);
+    })
+    .slice(0, limit);
 }
 
 // Require both title and artist before substituting audio from another catalog.
@@ -251,15 +298,17 @@ export async function findAudioAlternatives(track, mode) {
   const term = track.artist + ' ' + track.name;
   const [audius, apple] = await Promise.allSettled([
     audiusSearch(term, 24, mode, 'music'),
-    itunesSearch(term, 24, mode, 'music')
+    itunesSearch(term, 24, mode, 'music'),
   ]);
   return [
-    ...(audius.value || []).filter((row) => allowedRating(row.rating, mode) &&
-      normalize(row.title) === name && normalize(row.channel) === artist)
+    ...(audius.value || [])
+      .filter(
+        (row) => allowedRating(row.rating, mode) && normalize(row.title) === name && normalize(row.channel) === artist,
+      )
       .map((row) => ({ url: row.stream, label: 'Audius' })),
-    ...(apple.value || []).filter((row) =>
-      normalize(row.trackName) === name && normalize(row.artistName) === artist)
-      .map((row) => ({ url: row.previewUrl, label: 'Apple Music preview' }))
+    ...(apple.value || [])
+      .filter((row) => normalize(row.trackName) === name && normalize(row.artistName) === artist)
+      .map((row) => ({ url: row.previewUrl, label: 'Apple Music preview' })),
   ];
 }
 
@@ -296,8 +345,8 @@ export const YTBridge = {
             },
             onError: (e) => {
               if (this.store) this.store.onYTError(e.data);
-            }
-          }
+            },
+          },
         });
       };
       if (window.YT && window.YT.Player) return create();
@@ -368,7 +417,7 @@ export const YTBridge = {
   stopTimer() {
     clearInterval(this.timer);
     this.timer = null;
-  }
+  },
 };
 
 // "Michael Jackson - Bad (Official Video)" + "michaeljacksonVEVO" -> { name: 'Bad', artist: 'Michael Jackson' }

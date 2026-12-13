@@ -1,12 +1,28 @@
 // Pure-logic tests for site/assets/js/equalizer.js. Run: node --test tests/js/
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { EQ_FREQS, EQ_PRESETS, autoPreamp, clampDb, curvePath, defaultEq, effectivePreamp, eqIsActive, logFreqs, matchPreset, normalizeEq, responseDb } from '../../site/assets/js/equalizer.js';
+import {
+  EQ_FREQS,
+  EQ_PRESETS,
+  autoPreamp,
+  clampDb,
+  curvePath,
+  defaultEq,
+  effectivePreamp,
+  eqIsActive,
+  logFreqs,
+  matchPreset,
+  normalizeEq,
+  responseDb,
+} from '../../site/assets/js/equalizer.js';
 
 test('every preset has ten bands inside the slider range', () => {
   for (const [name, gains] of Object.entries(EQ_PRESETS)) {
     assert.equal(gains.length, EQ_FREQS.length, name);
-    assert.ok(gains.every((g) => g >= -12 && g <= 12), name);
+    assert.ok(
+      gains.every((g) => g >= -12 && g <= 12),
+      name,
+    );
   }
 });
 
@@ -44,7 +60,11 @@ test('the equalizer is inactive when flat or switched off', () => {
   assert.equal(eqIsActive({ ...defaultEq(), gains: EQ_PRESETS.Rock }), true);
   assert.equal(eqIsActive({ ...defaultEq(), gains: EQ_PRESETS.Rock, enabled: false }), false);
   assert.equal(eqIsActive({ ...defaultEq(), auto: false, preamp: -2 }), true, 'manual preamp alone changes the level');
-  assert.equal(eqIsActive({ ...defaultEq(), auto: true, preamp: -2 }), false, 'a stale manual value is ignored under auto');
+  assert.equal(
+    eqIsActive({ ...defaultEq(), auto: true, preamp: -2 }),
+    false,
+    'a stale manual value is ignored under auto',
+  );
 });
 
 test('matchPreset names built-in and custom presets, otherwise Custom', () => {
@@ -56,7 +76,12 @@ test('matchPreset names built-in and custom presets, otherwise Custom', () => {
 test('normalizeEq repairs corrupt stored data', () => {
   assert.deepEqual(normalizeEq(null), defaultEq());
   assert.deepEqual(normalizeEq('x'), defaultEq());
-  const fixed = normalizeEq({ enabled: false, gains: [99, -99, 'a', 0, 0, 0, 0, 0, 0, 0], preamp: 50, custom: { Bad: [1], Good: EQ_PRESETS.Rock, Flat: EQ_PRESETS.Vocal } });
+  const fixed = normalizeEq({
+    enabled: false,
+    gains: [99, -99, 'a', 0, 0, 0, 0, 0, 0, 0],
+    preamp: 50,
+    custom: { Bad: [1], Good: EQ_PRESETS.Rock, Flat: EQ_PRESETS.Vocal },
+  });
   assert.equal(fixed.enabled, false);
   assert.equal(fixed.gains[0], 12);
   assert.equal(fixed.gains[1], -12);

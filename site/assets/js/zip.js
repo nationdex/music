@@ -30,10 +30,11 @@ const MIME = {
   mp4: 'audio/mp4',
   aif: 'audio/aiff',
   aiff: 'audio/aiff',
-  ape: 'audio/x-ape'
+  ape: 'audio/x-ape',
 };
 
-export const isZipFile = (f) => /\.zip$/i.test(f.name) || f.type === 'application/zip' || f.type === 'application/x-zip-compressed';
+export const isZipFile = (f) =>
+  /\.zip$/i.test(f.name) || f.type === 'application/zip' || f.type === 'application/x-zip-compressed';
 export const baseName = (path) => path.slice(path.lastIndexOf('/') + 1);
 export const mimeFor = (name) => MIME[name.split('.').pop().toLowerCase()] || 'application/octet-stream';
 
@@ -60,7 +61,7 @@ function dosDate(date, time) {
     date & 0x1f,
     (time >> 11) & 0x1f,
     (time >> 5) & 0x3f,
-    (time & 0x1f) * 2
+    (time & 0x1f) * 2,
   );
 }
 
@@ -142,7 +143,7 @@ export class ZipReader {
         compressedSize: cd.getUint32(p + 20, true),
         size: cd.getUint32(p + 24, true),
         offset: cd.getUint32(p + 42, true),
-        name: decodeName(raw.subarray(p + 46, p + 46 + nameLen), (flags & 0x800) !== 0)
+        name: decodeName(raw.subarray(p + 46, p + 46 + nameLen), (flags & 0x800) !== 0),
       };
       // ZIP64 extra field: only the values that overflowed 32 bits are present, in this order.
       for (let x = p + 46 + nameLen, end = x + extraLen; x + 4 <= end; ) {
@@ -192,7 +193,8 @@ export class ZipReader {
       throw new ZipError('“' + entry.name + '” uses an unsupported compression method');
     }
     if (blob.size !== entry.size) throw new ZipError('“' + entry.name + '” is damaged (wrong size)');
-    if (verify && (await crc32(blob)) !== entry.crc) throw new ZipError('“' + entry.name + '” is damaged (checksum mismatch)');
+    if (verify && (await crc32(blob)) !== entry.crc)
+      throw new ZipError('“' + entry.name + '” is damaged (checksum mismatch)');
     return blob;
   }
 }
