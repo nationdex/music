@@ -26,6 +26,10 @@ const mime = {
   '.woff': 'font/woff',
   '.ttf': 'font/ttf',
 };
+// CSP notes: Audius audio and the YouTube/Audius search go through the same-origin /up/* proxies,
+// so media-src and connect-src need only 'self'. img-src stays https: on purpose: Audius artwork
+// URLs come from api.audius.co responses and are served from rotating content-node hosts that
+// cannot be enumerated, so a host list would break covers. Known hosts: i.ytimg.com (YouTube).
 const securityHeaders = {
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',

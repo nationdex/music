@@ -44,6 +44,13 @@ export const blockedVideos = {
   }
 };
 
+/** Innertube rejects very old client versions; build a recent one from the date instead of pinning it. */
+export function innertubeClientVersion(now = new Date()) {
+  const d = new Date(now.getTime() - 2 * 86400000);
+  const pad = (n) => String(n).padStart(2, '0');
+  return '2.' + d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + '.00.00';
+}
+
 const nonMusic = /\b(?:game[\s-]*plays?|walk[\s-]*throughs?|play[\s-]*throughs?|play sessions?|no commentary|let['’]s play|tutorial|how to|reaction|review|podcast|unboxing)\b/i;
 const ageNotice = /\b(?:age[- ]restricted|18\+|adults only|nsfw)(?=\W|$)/i;
 const explicitNotice = /(?:\[|\()\s*(?:explicit|uncensored|dirty version)\s*(?:\]|\))/i;
@@ -108,11 +115,12 @@ export function parseInnertubeSearch(data, content = 'music') {
       const channel = v.ownerText?.runs?.[0]?.text || v.longBylineText?.runs?.[0]?.text || '';
       const labels = [...(v.badges || []), ...(v.ownerBadges || [])]
         .map((b) => b.metadataBadgeRenderer?.label || '').join(' ');
-      // Titles alone can falsely label gameplay as music. Require an artist channel.
+      // Artist channels rank first; other uploads are kept when the length looks like a song.
       const artistChannel = / - Topic$|VEVO$/i.test(channel) ||
         (v.ownerBadges || []).some((badge) =>
           badge.metadataBadgeRenderer?.style === 'BADGE_STYLE_TYPE_VERIFIED_ARTIST');
-      if (content === 'music' && (nonMusic.test(title) || !artistChannel)) continue;
+      const seconds = clockSeconds(length);
+      if (content === 'music' && (nonMusic.test(title) || (!artistChannel && (seconds < 60 || seconds > 900)))) continue;
       const rating = v.isAgeRestricted === true || ageNotice.test(labels) ? 'restricted' : (/\bexplicit\b/i.test(labels) ? 'explicit' : musicResult(title));
       const thumbs = v.thumbnail?.thumbnails || [];
       out.push({
@@ -123,11 +131,12 @@ export function parseInnertubeSearch(data, content = 'music') {
         // The hq720 thumbnail URL has tracking query parameters; the stable one is enough.
         artwork: 'https://i.ytimg.com/vi/' + v.videoId + '/hqdefault.jpg',
         thumbnail: thumbs.length ? thumbs[thumbs.length - 1].url : undefined,
-        duration: clockSeconds(length)
+        duration: seconds,
+        official: artistChannel
       });
     }
   }
-  return out;
+  return content === 'music' ? [...out.filter((r) => r.official), ...out.filter((r) => !r.official)] : out;
 }
 
 async function innertubeSearch(term, _limit, mode, content, useMusicHint = true) {
@@ -136,7 +145,7 @@ async function innertubeSearch(term, _limit, mode, content, useMusicHint = true)
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       context: {
-        client: { clientName: 'WEB', clientVersion: '2.20260101.00.00', hl: 'en', gl: 'US' },
+        client: { clientName: 'WEB', clientVersion: innertubeClientVersion(), hl: 'en', gl: 'US' },
         user: { lockedSafetyMode: mode !== 'all' }
       },
       query: useMusicHint && content === 'music' && !/\bmusic$/i.test(term.trim()) ? term + ' music' : term,

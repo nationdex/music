@@ -2,10 +2,13 @@
 // Audio never passes through here: local tracks are Blob URLs from IndexedDB, and
 // the /up/* proxies and YouTube are network-only. Same-origin GETs only.
 //
-// Bump CACHE when SHELL changes shape (files added or removed). File *contents* do
-// not need a bump: code is fetched network-first and the cache is refreshed.
+// The server renders this file through SSI (server/static.js): CACHE embeds asset_v, a hash of
+// the whole site tree ('dev' with ADI_DEV=1). Every deploy changes the worker bytes and the cache
+// name, so the browser installs a fresh worker, re-precaches SHELL, and activate() deletes old
+// caches. Code and fragments are also fetched network-first. Keep SHELL in step with the files in
+// site/assets/js that the app imports.
 
-const CACHE = 'adi-shell-v7';
+const CACHE = 'adi-shell-<!--#echo var="asset_v" -->';
 
 const SHELL = [
   '/',
@@ -24,12 +27,14 @@ const SHELL = [
   '/assets/js/config.js',
   '/assets/js/equalizer.js',
   '/assets/js/db.js',
+  '/assets/js/discovery.js',
   '/assets/js/lyrics.js',
   '/assets/js/palette.js',
   '/assets/js/presence.js',
   '/assets/js/pwa.js',
   '/assets/js/router.js',
   '/assets/js/sources.js',
+  '/assets/js/state.js',
   '/assets/js/tagreader.js',
   '/assets/js/theme.js',
   '/assets/js/util.js',

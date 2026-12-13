@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import { streamAudius } from './audius.js';
 import { serveStatic } from './static.js';
 import { proxyUpstream } from './upstreams.js';
@@ -17,10 +18,24 @@ function rateLimited(address) {
   return false;
 }
 
+// Behind a reverse proxy every socket address is the proxy's. With ADI_TRUST_PROXY=1 the first
+// X-Forwarded-For entry (if a valid IP) is the client; otherwise the socket address is used.
+// Off by default: a directly exposed server must not let clients pick their own bucket.
+function clientAddress(request, server) {
+  const socket = server?.requestIP(request)?.address;
+  if (process.env.ADI_TRUST_PROXY === '1') {
+    const first = (request.headers.get('x-forwarded-for') || '')
+      .split(',')[0]
+      .trim();
+    if (isIP(first)) return first;
+  }
+  return socket;
+}
+
 export async function handleRequest(request, server) {
   const path = new URL(request.url).pathname;
   if (path.startsWith('/up/')) {
-    const address = server?.requestIP(request)?.address;
+    const address = clientAddress(request, server);
     if (address && rateLimited(address))
       return new Response('Too many requests', { status: 429 });
     const match = /^\/up\/audius\/v1\/tracks\/([A-Za-z0-9]+)\/stream$/.exec(

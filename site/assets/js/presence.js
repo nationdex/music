@@ -1,5 +1,5 @@
 // Discord Rich Presence. A browser cannot reach Discord, so the page posts to a small bridge
-// that runs on the same computer as Discord: tools/discord-rpc/adi-discord-rpc.py.
+// that runs on the same computer as Discord: tools/discord-rpc/adi-discord-rpc.mjs.
 
 export const BRIDGE = 'http://127.0.0.1:6480';
 

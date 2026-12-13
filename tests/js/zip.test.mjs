@@ -1,5 +1,5 @@
 // Tests for site/assets/js/zip.js against real archives. Run: node --test tests/js/
-// (fixtures: python3 tests/js/make-zip-fixtures.py)
+// (fixtures: bun tests/js/make-zip-fixtures.mjs)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';

@@ -320,6 +320,10 @@ export function mountShell(app) {
 
   bind('eq-form', 'submit', (event) => event.preventDefault());
   bind('aya-toggle', 'click', () => app.toggleAya());
+  bind('aya-size', 'click', (event) => {
+    const large = root.querySelector('#ayau-panel').classList.toggle('is-large');
+    event.currentTarget.setAttribute('aria-label', large ? 'Restore viewer' : 'Maximize viewer');
+  });
   bind('eq-toggle', 'click', () => app.toggleEq());
   bind('eq-auto', 'click', () => app.toggleEqAuto());
   bind('eq-reset', 'click', () => app.resetEq());

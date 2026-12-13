@@ -15,7 +15,7 @@ flutter build apk                             # Android
 flutter build ios                             # iOS (macOS with Xcode only)
 ```
 
-Search can use an Adi Music server (the nginx in `../deploy`) as a caching proxy. Set it in Settings > Discovery, or at build time:
+Search can use an Adi Music server (the Bun server in `..`, which proxies Innertube, Audius, iTunes and the lyrics providers) as a caching proxy. Set it in Settings > Discovery, or at build time:
 
 ```bash
 flutter run --dart-define=ADI_SERVER_URL=https://music.example.com
@@ -31,15 +31,15 @@ of the same song before skipping.
 
 | Web | Flutter |
 | --- | --- |
-| `site/assets/js/app.js` (Alpine component) | `lib/state/` controllers (`provider`) |
-| `tags.js` (ID3, MP4, FLAC parsers) | `audio_metadata_reader` (also Ogg, Opus, WAV, AIFF) |
+| `site/assets/js/app.js` (app controller) | `lib/state/` controllers (`provider`) |
+| `tagreader.js` (ID3, MP4, FLAC parsers) | `audio_metadata_reader` (also Ogg, Opus, WAV, AIFF) |
 | IndexedDB + localStorage | files in app storage + `library.json` + `shared_preferences` |
 | `<audio>` + Web Audio equalizer | `just_audio` + Android system equalizer |
 | Media Session API | `audio_service` (notification, lock screen, headset, car) |
 | YouTube IFrame API | `youtube_player_iframe` (WebView) |
 | `lyrics.js`, `palette.js`, `sources.js` | `lib/services/`, `lib/core/palette.dart` (same algorithms, ported line by line) |
 | Router + `components/*.html` | `lib/ui/` pages, a navigator per tab |
-| `app.css` tokens, UnoCSS | `lib/core/theme.dart`, `palette.dart` |
+| `app.css` tokens | `lib/core/theme.dart`, `palette.dart` |
 
 ## Importing ZIPs
 

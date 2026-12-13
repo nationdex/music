@@ -10,6 +10,7 @@
     <!-- The entry imports these; preloading them lets the browser fetch the whole graph at once instead of one level at a time. -->
     <link rel="modulepreload" href="/assets/js/config.js" />
     <link rel="modulepreload" href="/assets/js/db.js" />
+    <link rel="modulepreload" href="/assets/js/state.js" />
     <link rel="modulepreload" href="/assets/js/equalizer.js" />
     <link rel="modulepreload" href="/assets/js/lyrics.js" />
     <link rel="modulepreload" href="/assets/js/palette.js" />
@@ -186,11 +187,14 @@
       </header>
       <div class="flex flex-col text-onSurfaceVariant">
         <section id="ayau-panel" class="aya-panel" hidden aria-label="AYAUMUSIK visualizer">
+          <div class="xp-title"><span class="xp-badge" aria-hidden="true">A</span><strong>AYAUMUSIK</strong><span class="xp-title-sub">Audio Viewer</span>
+            <span class="xp-caption-buttons"><button type="button" class="xp-btn" data-shell="aya-size" aria-label="Maximize viewer" title="Maximize">&#9633;</button><button type="button" class="xp-btn xp-close" data-shell="aya-toggle" aria-label="Close AYAUMUSIK" title="Close">&#10005;</button></span></div>
+          <div class="xp-menu" aria-hidden="true"><span>File</span><span>View</span><span>Play</span><span>Tools</span><span>Help</span></div>
           <div class="aya-screen" aria-hidden="true">
-            <div class="aya-mark"></div>
+            <div class="aya-mark"><span class="aya-a"></span></div>
             <canvas id="aya-spectrum" width="600" height="200"></canvas>
           </div>
-          <div class="aya-caption"><strong>AYAUMUSIK</strong><span data-shell="aya-preset"></span></div>
+          <div class="xp-status"><span data-shell="aya-preset"></span><span class="xp-grip" aria-hidden="true"></span></div>
         </section>
         <p data-shell="eq-youtube" hidden class="mx-6 mb-3 rounded-lg bg-tertiaryContainer px-3 py-2 text-body-sm text-onTertiaryContainer">YouTube tracks play inside YouTube's own player, so the equalizer cannot change them. It works on your own files and on Apple previews.</p>
         <div class="mb-3 flex gap-2 overflow-x-auto px-6 pb-1" role="listbox" aria-label="Presets">

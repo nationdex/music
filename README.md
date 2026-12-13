@@ -12,9 +12,11 @@ Material 3.
 - 🎤 **Synced lyrics.** Line-level and word-level timing from several providers.
 - 🎚️ **10-band equalizer.** 17 presets, a live response curve and spectrum, preamp with automatic
   headroom, a limiter against clipping, on/off, and your own saved presets. It remembers its settings.
-  Works with local files and previews.
-- ▶️ **Full-length tracks.** Search YouTube in Discovery. When YouTube has no match,
-  iTunes 30-second previews are the fallback.
+  **AYAUMUSIK** is an automatic profile: it picks a preset from the track's genre or title (Flat when
+  nothing matches), applies it at half strength and draws its own spectrum. Works with local files
+  and previews.
+- ▶️ **Full-length tracks.** Search in Discovery: YouTube (Innertube) first, then Audius full
+  tracks, then iTunes 30-second previews as the last resort.
 - 📲 **Installable.** Runs as an app on Android, iOS, Windows, macOS and Linux. Works
   offline, with media keys and lock-screen controls. See [Install as an app](#-install-as-an-app).
 - 💬 **Discord Rich Presence.** Show the track you are playing as "Listening to" on your Discord
@@ -27,11 +29,11 @@ Material 3.
 | Layer | Tool |
 | --- | --- |
 | 🧩 UI and logic | Native ES modules, browser APIs and static HTML fragments |
-| 🎨 Styling | Plain CSS. No build step, no Node |
+| 🎨 Styling | Plain CSS. No build step |
 | 🌐 Serving | Bun: static files, HTML templates, cached API proxies |
 | 💾 Storage | IndexedDB for audio, tags and cover art. localStorage for settings and playlists |
 | 📝 Lyrics | [Adi Lyrics](https://github.com/adidotzip/lyrics) via its production API at `lyrics.adi.rest`, with LRCLIB and LRC Mux as fallbacks |
-| ▶️ Full tracks | YouTube IFrame Player API. Search needs no API key: Innertube first, then Audius (plain audio element), then Apple previews |
+| ▶️ Full tracks | YouTube IFrame Player API. Search needs no API key: Innertube, then Audius (plain audio element), then a simplified-term Audius search, with Apple previews last |
 | 🍎 Previews | iTunes Search API, 30-second clips |
 
 Bun serves the site and forwards the allowlisted API routes. The browser runs the player.
@@ -39,23 +41,29 @@ Bun serves the site and forwards the allowlisted API routes. The browser runs th
 ## 📁 Structure
 
 ```
-site/                 website files
-  index.html          landing page
-  app.html            player shell (served for /library/*, /discovery, /settings, /player)
-  components/         page fragments fetched by the router
-  partials/           SSI includes: icon sprite, select control
+site/                    website files
+  index.html             landing page
+  app.html               player shell (served for /library/*, /discovery, /settings, /player)
+  privacy.html, 404.html pages
+  sw.js                  service worker (offline shell), rendered through SSI
+  manifest.webmanifest   PWA manifest: icons, shortcuts, file handlers, screenshots
+  robots.txt sitemap.xml llms.txt   SEO files (templated)
+  components/            page fragments fetched by the router
+  partials/              SSI includes: head, SEO tags, icon sprite
   assets/
-    css/              shared tokens, utilities, motion, and landing styles
-  sw.js               service worker (offline shell)
-  manifest.webmanifest  PWA manifest: icons, shortcuts, file handlers, screenshots
-    js/               ES modules: app controller, route views, tags, db, lyrics,
-                      sources, palette, router, config, util, theme, pwa
-  fonts/ images/      M PLUS Rounded 1c subsets, icons, logo, screenshots
-server/               Bun server, templates, and API proxies
-deploy/               systemd unit and optional local environment file
-tools/discord-rpc/    optional Discord presence bridge (runs on your computer, not on the server)
-mobile/               Flutter app for Android and iOS
-tests/smoke.sh        route, header and proxy checks against a running instance
+    css/                 shared tokens, utilities, motion, and landing styles
+    js/                  ES modules: app controller, shell, library and player views,
+                         equalizer, tagreader, db, zip, lyrics, sources, palette, router,
+                         config, util, theme, presence, pwa, landing
+  fonts/ images/         M PLUS Rounded 1c subsets, icons, logo, screenshots
+server/                  Bun server: index.js (routing, rate limit), static.js (templates,
+                         headers, CSP), templates.js (SSI), upstreams.js and audius.js (proxies)
+deploy/                  systemd user unit and optional adimusic.env
+tools/css-compat/        generator for the light-dark() fallback
+tools/discord-rpc/       optional Discord presence bridge (runs on your computer, not on the server)
+mobile/                  Flutter app for Android and iOS
+tests/                   smoke.sh (route, header and proxy checks against a running instance),
+                         js/ (node tests: equalizer, sources, ZIP reader)
 ```
 
 ## 📱 Mobile app
@@ -72,11 +80,11 @@ to Discord as a "Listening to" activity with a progress bar and cover art.
 1. Create an application at [discord.com/developers](https://discord.com/developers/applications)
    and copy its **Application ID**. Optionally upload an art asset named `logo` (Rich Presence,
    Art Assets) for tracks without cover art.
-2. Start the bridge on the computer that runs Discord. It needs only Python 3.8 or newer:
+2. Start the bridge on the computer that runs Discord. It needs only Bun (or Node 22 or newer):
 
    ```bash
-   python3 tools/discord-rpc/adi-discord-rpc.py
-   python3 tools/discord-rpc/adi-discord-rpc.py --origin https://music.example.com   # a public URL
+   bun tools/discord-rpc/adi-discord-rpc.mjs
+   bun tools/discord-rpc/adi-discord-rpc.mjs --origin https://music.example.com   # a public URL
    ```
 
 3. In Settings, turn on Discord, paste the Application ID, and press **Test connection**.
@@ -88,7 +96,7 @@ asks once for permission to reach local devices. Presence is cleared when the ta
 the setting is turned off. The mobile app has no Discord presence: Discord on a phone offers
 no local connection for apps to use.
 
-Tests (a fake Discord on a temporary socket): `python3 -m unittest tools/discord-rpc/test_bridge.py`.
+Tests (a fake Discord on a temporary socket): `bun test tools/discord-rpc/` (or `node --test tools/discord-rpc/`).
 
 ## 📲 Install as an app
 
@@ -113,8 +121,9 @@ What the app provides:
 
 - 📴 **Offline.** `site/sw.js` precaches the shell. Your library lives in IndexedDB, so
   local tracks play with no network. Lyrics, Discovery and YouTube need a connection.
-- 🔄 **Updates.** Code files load network-first and refresh the cache. When you add or
-  remove a file in `SHELL`, bump `CACHE` in `sw.js`.
+- 🔄 **Updates.** `sw.js` is rendered by the server and its cache name embeds the site tree
+  hash, so every deploy installs a new worker and drops the old cache. Code files and fragments
+  load network-first. When you add or remove a module, list it in `SHELL` in `sw.js`.
 - 🎛️ **Media controls.** Media Session gives play, pause, previous, next, seek and track
   info to the lock screen, notification shade, media keys and OS overlays.
 - 📂 **Open with.** The installed desktop app (Chromium) appears in "Open with" for audio
@@ -133,7 +142,7 @@ component styles. `utilities.css` holds shared layout and type classes. `motion.
 holds entrance and feedback animations.
 
 - **Older Safari.** `light-dark()` needs Safari 17.5. Below that, `app.css` carries a generated
-  fallback (`python3 tools/css-compat/fallback.py` regenerates it, `--check` verifies it), the
+  fallback (`bun tools/css-compat/fallback.mjs` regenerates it, `--check` verifies it), the
   accent re-hue in `app.js` resolves the colors itself, and the utility stylesheet includes `-webkit-` prefixes.
   Inputs stay at 16px on touch screens so iOS does not zoom on focus.
 - Blobs: Safari can refuse to store a Blob in IndexedDB (private browsing, Lockdown Mode, older
@@ -151,6 +160,9 @@ Install Bun 1.4.5. No package install or build step is needed. Set these environ
 | --- | --- | --- |
 | `ADI_HTTP_HOST` | `127.0.0.1` | Bind address. Use `0.0.0.0` for the LAN |
 | `ADI_HTTP_PORT` | `3000` | Listen port |
+| `ADI_PUBLIC_URL` | request origin | Public origin for canonical links, sitemap, robots and llms.txt |
+| `ADI_TRUST_PROXY` | unset | Set to `1` behind a reverse proxy: the rate limiter then keys on the first valid `X-Forwarded-For` address instead of the socket address (otherwise all clients share the proxy's bucket). Leave unset when the server is reachable directly, or clients could spoof the header |
+| `ADI_DEV` | unset | Set to `1` to use asset version `dev` instead of the tree hash (no immutable caching) |
 
 For the checkout at `~/Documents/adimusic`, install or replace the user unit and reload it:
 
@@ -180,7 +192,7 @@ Only these exact endpoints are proxied. Anything else under `/up/` returns 404.
 
 ## ⚙️ How it works
 
-- **📥 Library.** `js/tags.js` reads ID3v2 (MP3), MP4 atoms (M4A/AAC), and Vorbis comments
+- **📥 Library.** `site/assets/js/tagreader.js` reads ID3v2 (MP3), MP4 atoms (M4A/AAC), and Vorbis comments
   with pictures (FLAC). It has no dependencies. Duration comes from an `<audio>` element,
   and covers are shrunk to 512 px JPEG. Everything is stored in IndexedDB.
 - **🧭 Router.** `go(path)` pushes history, loads and caches `/components/<name>` with fetch, then mounts the page controller. The player and its audio element stay alive across pages.
@@ -219,7 +231,9 @@ is a real page; the player routes are `noindex` by meta tag and by header. Unkno
 ## 🔒 Security
 
 - The CSP allows scripts only from this origin and `www.youtube.com`. Frames come from YouTube. Media comes from this
-  origin and the iTunes preview host.
+  origin (Audius audio goes through the `/up/audius` proxy), blob URLs and the iTunes preview host.
+  Images allow any `https:` host: Audius artwork comes from content-node hosts that cannot be
+  listed in advance.
 - No API key is required. `deploy/adimusic.env` (git-ignored, mode 600) only holds optional
   bind settings.
 - The proxies accept GET only, except `/up/innertube/search` (POST, one exact endpoint, small
@@ -232,8 +246,8 @@ is a real page; the player routes are `noindex` by meta tag and by header. Unkno
 
 ```bash
 sh tests/smoke.sh http://127.0.0.1:3030   # routes, SSI, headers, SEO, caching, encodings, PWA assets, node tests
-node --test tests/js/                     # equalizer maths and the ZIP reader
-python3 -m unittest tools/discord-rpc/test_bridge.py
+node --test tests/js/                     # equalizer maths, source parsing and the ZIP reader
+node --test tools/discord-rpc/                 # the Discord bridge, against a fake Discord
 ```
 
 ## 📜 Notes

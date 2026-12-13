@@ -73,29 +73,15 @@ done
 want 200 "GET utilities.css" "$BASE/assets/css/utilities.css"
 
 # light-dark() fallback for Safari before 17.5 must match the tokens
-python3 "$(dirname "$0")/../tools/css-compat/fallback.py" --check >/dev/null 2>&1 && ok || bad "app.css light-dark fallback is out of date: python3 tools/css-compat/fallback.py"
+bun "$(dirname "$0")/../tools/css-compat/fallback.mjs" --check >/dev/null 2>&1 && ok || bad "app.css light-dark fallback is out of date: bun tools/css-compat/fallback.mjs"
 
 # SEO: canonical + social tags, valid structured data, sitemap, robots, noindex on the app
 home="$(curl -s -m 20 "$BASE/")"
 for tag in 'rel="canonical"' 'property="og:image"' 'name="twitter:card" content="summary_large_image"' 'name="description"' 'application/ld+json'; do
   printf '%s' "$home" | grep -q "$tag" && ok || bad "home page lacks $tag"
 done
-printf '%s' "$home" | python3 -c '
-import sys, re, json
-html = sys.stdin.read()
-blocks = re.findall(r"<script type=\"application/ld\+json\">(.*?)</script>", html, re.S)
-assert blocks, "no JSON-LD"
-for b in blocks:
-    d = json.loads(b)
-    assert "@context" in d, "missing @context"
-    if "@graph" in d:
-        kinds = {n["@type"] for n in d["@graph"]}
-        assert {"WebSite", "SoftwareApplication", "FAQPage"} <= kinds, kinds
-        faq = [n for n in d["@graph"] if n["@type"] == "FAQPage"][0]
-        assert len(faq["mainEntity"]) >= 3, "FAQ too short"
-        assert len(re.findall("<summary", html)) == len(faq["mainEntity"]), "FAQ markup and JSON-LD disagree"
-' 2>/dev/null && ok || bad "JSON-LD on the home page is invalid or does not match the visible FAQ"
-curl -s -m 20 "$BASE/sitemap.xml" | python3 -c 'import sys,xml.dom.minidom as m; d=m.parseString(sys.stdin.read()); assert len(d.getElementsByTagName("loc"))>=2' 2>/dev/null && ok || bad "sitemap.xml is not valid XML with URLs"
+printf '%s' "$home" | bun "$(dirname "$0")/smoke-checks.mjs" jsonld 2>/dev/null && ok || bad "JSON-LD on the home page is invalid or does not match the visible FAQ"
+curl -s -m 20 "$BASE/sitemap.xml" | bun "$(dirname "$0")/smoke-checks.mjs" sitemap 2>/dev/null && ok || bad "sitemap.xml is not valid XML with URLs"
 curl -s -m 20 "$BASE/robots.txt" | grep -q '^Sitemap: http' && ok || bad "robots.txt lacks an absolute Sitemap line"
 curl -s -m 20 "$BASE/robots.txt" | grep -q 'Disallow: /library/' && ok || bad "robots.txt must keep the player out"
 curl -sI -m 20 "$BASE/library/tracks" | grep -qi '^x-robots-tag: noindex' && ok || bad "player routes must send X-Robots-Tag: noindex"
@@ -123,22 +109,13 @@ for enc in gzip br; do
 done
 
 # The player's ES module graph is preloaded (no request waterfall)
-python3 - "$(dirname "$0")/.." "$BASE" <<'PY' && ok || bad "app.html must modulepreload every module app.js imports"
-import re, sys, urllib.request
-root, base = sys.argv[1], sys.argv[2]
-seen, queue = set(), ["app.js"]
-while queue:
-    f = queue.pop(0)
-    for m in re.findall(r"from '\./([a-z-]+\.js)'", open("%s/site/assets/js/%s" % (root, f)).read()):
-        if m not in seen and m != "app.js":
-            seen.add(m); queue.append(m)
-html = urllib.request.urlopen(base + "/library/tracks", timeout=20).read().decode()
-preloaded = set(re.findall(r'rel="modulepreload" href="/assets/js/([a-z-]+\.js)(?:\?v=[^"]*)?"', html))
-sys.exit(0 if seen <= preloaded else 1)
-PY
+bun "$(dirname "$0")/smoke-checks.mjs" preload "$(dirname "$0")/.." "$BASE" 2>/dev/null && ok || bad "app.html must modulepreload every module app.js imports"
 
 # PWA: worker, manifest, icons, and every file the worker precaches
 SITE="$(dirname "$0")/../site"
+sw="$(curl -s -m 20 "$BASE/sw.js")"
+echo "$sw" | grep -q "^const CACHE = 'adi-shell-[A-Za-z0-9]\\{3,\\}';" && ok || bad "sw.js CACHE must be rendered from asset_v"
+echo "$sw" | grep -q '<!--#' && bad "sw.js: unprocessed SSI directive" || ok
 hdr="$(curl -sI -m 20 "$BASE/sw.js")"
 echo "$hdr" | grep -qi '^content-type: .*javascript' && ok || bad "sw.js is not served as JavaScript"
 echo "$hdr" | grep -qi '^cache-control: no-cache' && ok || bad "sw.js must send Cache-Control: no-cache (restart Bun after config changes)"

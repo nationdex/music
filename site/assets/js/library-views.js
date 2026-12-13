@@ -380,7 +380,7 @@ function discoveryView(host, app, createDiscovery) {
     text(error, discovery.error);
     text(title, discovery.title);
     text(count, discovery.results.length + ' songs');
-    text(source, discovery.source === 'youtube' ? 'Full tracks from YouTube and Audius' : '30-second Apple previews');
+    text(source, discovery.source === 'youtube' ? 'Full tracks from YouTube' : discovery.source === 'audius' ? 'Full tracks from Audius' : '30-second Apple previews');
     render(discovery.results);
   }
 }

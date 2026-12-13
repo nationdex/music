@@ -7,7 +7,7 @@ import 'package:adi_music/state/library_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// Fixtures are shared with the web tests: python3 tests/js/make-zip-fixtures.py
+// Fixtures are shared with the web tests: bun tests/js/make-zip-fixtures.mjs
 File fixture(String name) => File('../tests/fixtures/zip/$name');
 final mp3 = File('test/fixtures/tagged.mp3').readAsBytesSync();
 final flac = File('test/fixtures/tagged.flac').readAsBytesSync();

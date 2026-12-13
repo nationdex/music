@@ -57,26 +57,40 @@ export function ayaPreset(track) {
   return 'Flat';
 }
 
+// Silver bars with falling peak caps and a mirrored reflection. The mean level also drives the "A" glow.
 export function drawAyaSpectrum(canvas, bins) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const { width, height } = canvas;
+  const bars = 40;
+  const floor = height * 0.72;
+  const peaks = (canvas._peaks ||= new Float32Array(bars));
   ctx.clearRect(0, 0, width, height);
-  ctx.lineWidth = 2;
-  for (let ribbon = 0; ribbon < 8; ribbon++) {
-    ctx.strokeStyle = `hsla(${165 + ribbon * 20}, 100%, 68%, 0.55)`;
-    ctx.beginPath();
-    for (let i = 0; i <= 48; i++) {
-      const t = i / 48;
-      const energy = (bins[Math.min(bins.length - 1, Math.floor(2 ** (t * 7)))] || 0) / 255;
-      const bend = Math.sin(i * 0.58 + ribbon * 0.7) * energy;
-      const x = width * (0.5 + (t - 0.5) * (0.57 + ribbon * 0.025));
-      const y = height * (0.18 + Math.abs(2 * t - 1) * 0.64 + bend * 0.08);
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
+  const fill = ctx.createLinearGradient(0, floor * 0.1, 0, floor);
+  fill.addColorStop(0, '#ffffff');
+  fill.addColorStop(0.55, '#c9c9c9');
+  fill.addColorStop(1, '#5a5a5a');
+  const slot = width / bars;
+  let total = 0;
+  for (let i = 0; i < bars; i++) {
+    const from = Math.floor(2 ** ((i / bars) * 8) - 1);
+    const to = Math.max(from + 1, Math.floor(2 ** (((i + 1) / bars) * 8) - 1));
+    let peak = 0;
+    for (let k = from; k < to && k < bins.length; k++) peak = Math.max(peak, bins[k]);
+    const level = peak / 255;
+    total += level;
+    const h = level * floor * 0.95;
+    const x = i * slot + 1;
+    ctx.fillStyle = fill;
+    ctx.fillRect(x, floor - h, slot - 2, h);
+    ctx.globalAlpha = 0.22;
+    ctx.fillRect(x, floor + 1, slot - 2, h * 0.45);
+    ctx.globalAlpha = 1;
+    peaks[i] = Math.max(h, peaks[i] - 1.4);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(x, floor - peaks[i] - 3, slot - 2, 2);
   }
+  canvas.parentElement?.querySelector('.aya-mark')?.style.setProperty('--aya-level', String(Math.min(1, (total / bars) * 2.2)));
 }
 
 const num = (v, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallback);

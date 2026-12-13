@@ -1,7 +1,7 @@
 // Adi Music library, router, player, and audio controller.
 // Lyrics source: Adi Lyrics aggregator (https://lyrics.adi.rest)
 
-import { DEFAULT_SETTINGS } from './config.js';
+import { AUDIO_ACCEPT, DEFAULT_SETTINGS, audioMime, isAudioFile, validateBackup } from './config.js';
 import {
   EQ_LABELS,
   EQ_MAX_CUSTOM,
@@ -27,8 +27,10 @@ import { DEFAULT_SEED_HUE, DEFAULT_TOKENS, hexToHsl, rotateHex } from './palette
 import { buildPresence, presence } from './presence.js';
 import { pwa } from './pwa.js';
 import { resolveRoute } from './router.js';
-import { YTBridge, blockedVideos, cleanYouTubeMeta, findAudioAlternatives, findYouTubeAlternatives, itunesSearch, youtubeSearch } from './sources.js';
-import { slugId } from './util.js';
+import { YTBridge, blockedVideos, findAudioAlternatives, findYouTubeAlternatives } from './sources.js';
+import { shuffled, slugId } from './util.js';
+import { createDiscovery } from './discovery.js';
+import { observable } from './state.js';
 import { mountShell } from './shell.js';
 
 // Object URLs for stored audio blobs, created on first play.
@@ -88,37 +90,6 @@ function invalidate(key) {
     shell?.update();
     activeView?.update(keys);
   });
-}
-
-function observable(state, changed) {
-  const proxies = new WeakMap();
-  function wrap(value, key) {
-    if (!value || typeof value !== 'object') return value;
-    const prototype = Object.getPrototypeOf(value);
-    if (prototype !== Object.prototype && prototype !== Array.prototype) return value;
-    if (proxies.has(value)) return proxies.get(value);
-    const proxy = new Proxy(value, {
-      get(target, property, receiver) {
-        return wrap(Reflect.get(target, property, receiver), key ?? property);
-      },
-      set(target, property, value) {
-        if (!Object.is(target[property], value)) {
-          target[property] = value;
-          changed(key ?? property);
-        }
-        return true;
-      },
-      deleteProperty(target, property) {
-        const removed = Reflect.deleteProperty(target, property);
-        if (removed) changed(key ?? property);
-        return removed;
-      }
-    });
-    proxies.set(value, proxy);
-    proxies.set(proxy, proxy);
-    return proxy;
-  }
-  return wrap(state);
 }
 
 function createApp() {
@@ -408,7 +379,6 @@ function createApp() {
     // Turns what the user picked into import jobs. Audio files are jobs as they are; a .zip becomes one
     // job per audio member, and a member is only extracted when its turn comes (see zip.js).
     async importJobs(fileList) {
-      const exts = /\.(mp3|m4a|m4b|aac|flac|ogg|oga|opus|wav|webm|mp4)$/i;
       const jobs = [];
       for (const f of Array.from(fileList || [])) {
         if (/\.zip$/i.test(f.name) || ['application/zip', 'application/x-zip-compressed'].includes(f.type)) {
@@ -426,7 +396,7 @@ function createApp() {
           } catch (e) {
             this.snackbar('Could not read “' + f.name + '”: ' + (e.message || 'not a valid ZIP file'));
           }
-        } else if ((f.type || '').startsWith('audio/') || exts.test(f.name)) {
+        } else if (isAudioFile(f)) {
           jobs.push({ key: f.name + ':' + f.size + ':' + f.lastModified, name: f.name, load: async () => f });
         }
       }
@@ -475,7 +445,7 @@ function createApp() {
           addedAt: Date.now() + i
         };
         try {
-          await idbPut('files', { id: track.id, blob: f });
+          await idbPut('files', { id: track.id, blob: f.type === audioMime(f) ? f : new Blob([f], { type: audioMime(f) }) });
           await this.persistTrack(track, { artworkBlob: artwork });
         } catch (e) {
           console.warn('Could not store file:', e);
@@ -753,7 +723,7 @@ function createApp() {
       if (!list || !list[index]) return;
       this.queueOrig = list.slice();
       if (this.shuffle) {
-        const rest = list.filter((_, i) => i !== index).sort(() => Math.random() - 0.5);
+        const rest = shuffled(list.filter((_, i) => i !== index));
         this.queue = [list[index], ...rest];
         this.queuePos = 0;
       } else {
@@ -777,8 +747,10 @@ function createApp() {
 
     removeFromQueue(i) {
       if (i === this.queuePos) return;
-      this.queue.splice(i, 1);
+      const [removed] = this.queue.splice(i, 1);
       if (i < this.queuePos) this.queuePos -= 1;
+      const k = this.queueOrig.indexOf(removed);
+      if (k >= 0) this.queueOrig.splice(k, 1);
     },
 
     playNext(track) {
@@ -786,7 +758,10 @@ function createApp() {
         this.playFromList([track], 0);
         return;
       }
+      const cur = this.queue[this.queuePos];
       this.queue.splice(this.queuePos + 1, 0, track);
+      const k = this.queueOrig.indexOf(cur);
+      this.queueOrig.splice(k >= 0 ? k + 1 : this.queueOrig.length, 0, track);
       this.snackbar('Playing next');
     },
 
@@ -796,6 +771,7 @@ function createApp() {
         return;
       }
       this.queue.push(track);
+      this.queueOrig.push(track);
       this.snackbar('Added to queue');
     },
 
@@ -805,7 +781,7 @@ function createApp() {
       const cur = this.queue[this.queuePos];
       if (this.shuffle) {
         this.queueOrig = this.queue.slice();
-        const rest = this.queue.filter((_, i) => i !== this.queuePos).sort(() => Math.random() - 0.5);
+        const rest = shuffled(this.queue.filter((_, i) => i !== this.queuePos));
         this.queue = [cur, ...rest];
         this.queuePos = 0;
       } else {
@@ -852,11 +828,17 @@ function createApp() {
         }
         this.loadSource(url);
         this.audioEl.playbackRate = this.playbackSpeed;
-        this.isPlaying = true;
-        this.audioEl.play().catch((e) => {
-          console.warn('Play interrupted:', e);
-          this.isPlaying = false;
-        });
+        this.isPlaying = false;
+        this.audioEl.play().then(
+          () => {
+            if (this.currentTrack === track) this.isPlaying = true;
+          },
+          (e) => {
+            if (e && e.name === 'AbortError') return; // superseded by a newer load
+            console.warn('Play interrupted:', e);
+            if (this.currentTrack === track) this.isPlaying = false;
+          }
+        );
       }
       this.fetchLyrics();
       if (this.settings.pickColorFromArtwork && track.artwork) this.extractArtworkColor(track.artwork);
@@ -925,13 +907,17 @@ function createApp() {
         this.isPlaying = false;
       } else {
         this.resumeAudio();
-        this.audioEl
-          .play()
-          .then(() => {
-            this.isPlaying = true;
-          })
-          .catch((e) => console.warn(e));
-        this.isPlaying = true;
+        const track = this.currentTrack;
+        this.audioEl.play().then(
+          () => {
+            if (this.currentTrack === track) this.isPlaying = true;
+          },
+          (e) => {
+            if (e && e.name === 'AbortError') return;
+            console.warn(e);
+            this.isPlaying = false;
+          }
+        );
       }
     },
 
@@ -1196,7 +1182,7 @@ function createApp() {
       const status = await presence.check();
       const messages = {
         connected: 'Discord is connected.',
-        'no-bridge': 'The bridge is not running. Start tools/discord-rpc/adi-discord-rpc.py on this computer.',
+        'no-bridge': 'The bridge is not running. Start tools/discord-rpc/adi-discord-rpc.mjs on this computer.',
         'no-discord': 'The bridge is running, but Discord is not. Open the Discord desktop app.',
         error: 'Discord refused the update. Check the application id.'
       };
@@ -1424,6 +1410,9 @@ function createApp() {
       spectrumFrame = 0;
       const canvas = document.getElementById('aya-spectrum');
       canvas?.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+      canvas?.parentElement?.querySelector('.aya-mark')?.style.setProperty('--aya-level', '0');
+      const eqCanvas = document.getElementById('eq-spectrum');
+      eqCanvas?.getContext('2d')?.clearRect(0, 0, eqCanvas.width, eqCanvas.height);
     },
 
     // ================================================================= lyrics
@@ -1568,6 +1557,7 @@ function createApp() {
         settings: this.settings,
         favorites: this.favoriteIds,
         playlists: this.customPlaylists,
+        eq: this.eq,
         remoteTracks: this.tracks
           .filter((t) => t.source !== 'local')
           .map((t) => ({
@@ -1598,11 +1588,16 @@ function createApp() {
       const reader = new FileReader();
       reader.onload = (e) => {
         try {
-          const data = JSON.parse(e.target.result);
-          if (data.settings) this.settings = { ...DEFAULT_SETTINGS, ...data.settings };
-          if (Array.isArray(data.favorites)) this.favoriteIds = data.favorites;
-          if (Array.isArray(data.playlists)) this.customPlaylists = data.playlists;
-          (data.remoteTracks || []).forEach((t) => this.addRemoteTrack(t));
+          const data = validateBackup(JSON.parse(e.target.result));
+          if (!data) throw new Error('bad backup');
+          if (data.settings) this.settings = { ...DEFAULT_SETTINGS, ...this.settings, ...data.settings };
+          if (data.favorites) this.favoriteIds = data.favorites;
+          if (data.playlists) this.customPlaylists = data.playlists;
+          if (data.eq) {
+            this.eq = normalizeEq(data.eq);
+            this.eqChanged();
+          }
+          data.remoteTracks.forEach((t) => this.addRemoteTrack(t));
           this.persistSettings();
           this.saveLists();
           this.snackbar('Backup restored');
@@ -1685,7 +1680,7 @@ function createApp() {
             const i = document.createElement('input');
             i.type = 'file';
             i.multiple = true;
-            i.accept = 'audio/*,.zip,application/zip';
+            i.accept = AUDIO_ACCEPT;
             i.onchange = () => this.importFiles(i.files);
             i.click();
           }
@@ -1832,142 +1827,6 @@ function createApp() {
     }
     invalidate(key);
   });
-}
-
-export function createDiscovery(app, update) {
-  return observable({
-    query: '',
-    loading: false,
-    error: '',
-    results: [],
-    searchVersion: 0,
-    title: 'Top Hits',
-    source: 'youtube',
-
-    app() {
-      return app;
-    },
-
-    init() {
-      this.search('Top Hits', true);
-    },
-
-    async search(term, initial = false) {
-      term = (term || '').trim();
-      if (!term) return;
-      const version = ++this.searchVersion;
-      this.results = [];
-      this.loading = true;
-      this.error = '';
-      this.title = initial ? 'Top Hits' : 'Songs';
-      const mode = this.app().settings.discoveryRating;
-      const wantYouTube = this.app().settings.discoverySource !== 'itunes';
-      try {
-        let rows = null;
-        if (wantYouTube) {
-          try {
-            rows = await youtubeSearch(term, 24, mode, this.app().settings.discoveryContent);
-          } catch (e) {
-            if (!e.status) throw e; /* every keyless source failed: fall back to previews */
-          }
-        }
-        if (version !== this.searchVersion) return;
-        if (rows?.length) {
-          this.source = 'youtube';
-          this.results = rows.map((r) => {
-            const m = cleanYouTubeMeta(r.title, r.channel);
-            if (r.stream) {
-              // Audius: a full track over plain HTTP, played by the audio element like a preview.
-              return {
-                id: r.id,
-                name: r.title,
-                artist: r.channel,
-                album: 'Audius',
-                genre: r.genre,
-                artwork: r.artwork,
-                duration: r.duration || 0,
-                source: 'remote',
-                previewUrl: r.stream
-              };
-            }
-            return {
-              id: r.id,
-              videoId: r.id,
-              name: m.name,
-              artist: m.artist,
-              album: 'YouTube',
-              artwork: r.artwork,
-              duration: r.duration || 0,
-              source: 'youtube',
-              previewUrl: null
-            };
-          });
-        } else {
-          // Chosen in Settings, or YouTube unavailable: 30-second Apple previews.
-          const data = await itunesSearch(term, 24, mode, this.app().settings.discoveryContent);
-          if (version !== this.searchVersion) return;
-          this.source = 'itunes';
-          this.results = data
-            .map((r) => ({
-              id: r.trackId,
-              name: r.trackName,
-              artist: r.artistName,
-              album: r.collectionName,
-              genre: r.primaryGenreName,
-              artwork: (r.artworkUrl100 || '').replace('100x100', '600x600'),
-              previewUrl: r.previewUrl,
-              duration: Math.round((r.trackTimeMillis || 0) / 1000),
-              source: 'remote'
-            }))
-            .filter((r) => r.previewUrl);
-        }
-      } catch (e) {
-        if (version !== this.searchVersion) return;
-        console.error('Discovery search error:', e);
-        this.results = [];
-        this.error = 'Failed to fetch';
-      } finally {
-        if (version === this.searchVersion) this.loading = false;
-      }
-    },
-
-    play(item) {
-      const app = this.app();
-      const list = this.results.map((r) => app.trackFromItem(r));
-      app.playFromList(list, this.results.indexOf(item));
-    },
-
-    isItemPlaying(item) {
-      const cur = this.app().currentTrack;
-      if (!cur || !this.app().isPlaying) return false;
-      return (item.videoId && cur.videoId === item.videoId) || (cur.name === item.name && cur.artist === item.artist);
-    },
-
-    isSaved(item) {
-      return this.app().tracks.some(
-        (t) => (item.videoId && t.videoId === item.videoId) || (t.stored === false && t.name === item.name && t.artist === item.artist)
-      );
-    },
-
-    save(item) {
-      const app = this.app();
-      const t = app.trackFromItem(item);
-      if (app.tracks.some((x) => x.id === t.id)) return;
-      app.addRemoteTrack({
-        id: t.id,
-        name: t.name,
-        artist: t.artist,
-        album: t.album,
-        genre: t.genre,
-        artwork: t.artwork,
-        duration: t.duration,
-        source: t.source,
-        videoId: t.videoId,
-        url: t.url
-      });
-      app.snackbar('Added to your library');
-    }
-  }, update);
 }
 
 if (document.getElementById('main-view')) {
